@@ -21,6 +21,9 @@
 
     <artifactId>quick-perf-springboot2-sql-starter</artifactId>
 
+    <!-- The artifact id predates the support of Spring Boot 3 and 4 -->
+    <description>Spring Boot 2, 3 and 4 starter that proxies the DataSource, so that the QuickPerf SQL annotations intercept the SQL statements</description>
+
     <properties>
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>

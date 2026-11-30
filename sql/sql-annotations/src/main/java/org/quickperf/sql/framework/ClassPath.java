@@ -53,6 +53,10 @@ public class ClassPath {
         return value.contains("spring-boot-3");
     }
 
+    public boolean containsSpringBoot4() {
+        return value.contains("spring-boot-4");
+    }
+
     public boolean containsSpringCore() {
         return containsSpringframework() && value.contains("spring-core");
     }
@@ -67,6 +71,14 @@ public class ClassPath {
 
     public boolean containsSpring5() {
         return containsSpringframework() && value.contains("spring-core-5");
+    }
+
+    public boolean containsSpring6() {
+        return containsSpringframework() && value.contains("spring-core-6");
+    }
+
+    public boolean containsSpring7() {
+        return containsSpringframework() && value.contains("spring-core-7");
     }
 
     public boolean containsQuarkusCore() {

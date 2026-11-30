@@ -26,6 +26,8 @@
         <maven.compiler.target>1.7</maven.compiler.target>
         <spring4-version>4.3.22.RELEASE</spring4-version>
         <spring5-version>5.1.8.RELEASE</spring5-version>
+        <!-- The folder of spring-boot-shared-test-sources, from the modules that compile its files -->
+        <shared-test-sources.dir>${project.basedir}/../spring-boot-shared-test-sources</shared-test-sources.dir>
     </properties>
 
     <modules>
@@ -41,6 +43,57 @@
              nothing on JDK 9 and later: Spring Boot 1 runs on JDK 8 only -->
         <module>junit4-spring-boot-1-test</module>
     </modules>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- For junit5-spring-boot-3-test and junit6-spring-boot-4-test, which compile and run the tests of
+                     spring-boot-shared-test-sources, each against its Spring Boot version -->
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>build-helper-maven-plugin</artifactId>
+                    <version>3.6.2</version>
+                    <executions>
+                        <execution>
+                            <id>add-shared-sources</id>
+                            <goals>
+                                <goal>add-source</goal>
+                            </goals>
+                            <configuration>
+                                <sources>
+                                    <source>${shared-test-sources.dir}/src/main/java</source>
+                                </sources>
+                            </configuration>
+                        </execution>
+                        <execution>
+                            <id>add-shared-test-sources</id>
+                            <goals>
+                                <goal>add-test-source</goal>
+                            </goals>
+                            <configuration>
+                                <sources>
+                                    <source>${shared-test-sources.dir}/src/test/java</source>
+                                </sources>
+                            </configuration>
+                        </execution>
+                        <execution>
+                            <id>add-shared-test-resources</id>
+                            <goals>
+                                <goal>add-test-resource</goal>
+                            </goals>
+                            <configuration>
+                                <resources>
+                                    <resource>
+                                        <directory>${shared-test-sources.dir}/src/test/resources</directory>
+                                    </resource>
+                                </resources>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 
     <profiles>
         <profile>
@@ -58,6 +111,7 @@
                 <jdk>[17,)</jdk>
             </activation>
             <modules>
+                <module>spring-boot-shared-test-sources</module>
                 <module>junit5-spring-boot-3-test</module>
                 <module>testng-spring-boot-3-test</module>
             </modules>
@@ -68,7 +122,10 @@
                 <jdk>[17,)</jdk>
             </activation>
             <modules>
+                <!-- Also in the SpringBoot3Tests profile: Maven builds it once -->
+                <module>spring-boot-shared-test-sources</module>
                 <module>junit6-spring-boot-4-test</module>
+                <module>testng-spring-boot-4-test</module>
             </modules>
         </profile>
     </profiles>

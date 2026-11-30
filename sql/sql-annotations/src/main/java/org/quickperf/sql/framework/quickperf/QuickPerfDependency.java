@@ -40,8 +40,7 @@ public enum QuickPerfDependency {
     }
 
     String toGradleWithVersion() {
-        return "\t\ttestCompile group: '" + groupId + "'"
-                + ", name: '" + artifactId + "'";
+        return "\t\ttestImplementation(\"" + groupId + ":" + artifactId + "\")";
     }
 
     String getMavenSearchLink() {
