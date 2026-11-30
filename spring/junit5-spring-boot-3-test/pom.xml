@@ -30,6 +30,9 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <gpg.skip>true</gpg.skip>
         <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
+        <!-- All its tests come from spring-boot-shared-test-sources: fail if Surefire finds none, after a wrong path
+             in spring/pom.xml for example. A property, so that -DfailIfNoTests=false overrides it -->
+        <failIfNoTests>true</failIfNoTests>
     </properties>
 
     <dependencyManagement>
@@ -127,6 +130,12 @@
 
     <build>
         <plugins>
+            <!-- Compiles and runs the tests of spring-boot-shared-test-sources against the Spring Boot version of this
+                 module: see the pluginManagement of spring/pom.xml -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+            </plugin>
             <plugin>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>${maven-jar-plugin.version}</version>

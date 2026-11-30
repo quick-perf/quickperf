@@ -39,7 +39,7 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                   + LINE_SEPARATOR + format(QUICKPERF_SPRING_BOOT_1_SQL_STARTER);
         }
 
-        if (classPath.containsSpringBoot2() || classPath.containsSpringBoot3()) {
+        if (classPath.containsSpringBoot2() || classPath.containsSpringBoot3() || classPath.containsSpringBoot4()) {
             if (classPath.contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER)) {
                 // The starter configures the proxy
                 return "";
@@ -50,37 +50,41 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
 
         if (classPath.containsSpring4()) {
             if (classPath.contains(QUICKPERF_SQL_SPRING_4)) {
-                return    "Import QuickPerfSqlConfig:"
-                        + LINE_SEPARATOR + buildImportQuickPerfSqlConfigExample()
+                return    "Add QuickPerfSqlConfig to the configuration classes of the test:"
+                        + LINE_SEPARATOR + buildQuickPerfSqlConfigExample()
                         + LINE_SEPARATOR;
             }
             return   "To configure the proxy, add the following dependency: "
                     + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_4)
-                    + LINE_SEPARATOR + "You have also to import QuickPerfSqlConfig:"
-                    + LINE_SEPARATOR + buildImportQuickPerfSqlConfigExample();
+                    + LINE_SEPARATOR + "Then add QuickPerfSqlConfig to the configuration classes of the test:"
+                    + LINE_SEPARATOR + buildQuickPerfSqlConfigExample();
         }
 
-        if (classPath.containsSpring5()) {
+        // quick-perf-sql-spring5 runs on Spring 6 and 7: the starter relies on it for Boot 3 and Boot 4
+        if (classPath.containsSpring5() || classPath.containsSpring6() || classPath.containsSpring7()) {
             if (classPath.contains(QUICKPERF_SQL_SPRING_5)) {
-                return    "Import QuickPerfSqlConfig:"
-                        + LINE_SEPARATOR + buildImportQuickPerfSqlConfigExample()
+                return    "Add QuickPerfSqlConfig to the configuration classes of the test:"
+                        + LINE_SEPARATOR + buildQuickPerfSqlConfigExample()
                         + LINE_SEPARATOR;
             }
             return  "To configure the proxy, add the following dependency: "
                     + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_5)
-                    + LINE_SEPARATOR + "You have also to import QuickPerfSqlConfig:"
-                    + LINE_SEPARATOR + buildImportQuickPerfSqlConfigExample();
+                    + LINE_SEPARATOR + "Then add QuickPerfSqlConfig to the configuration classes of the test:"
+                    + LINE_SEPARATOR + buildQuickPerfSqlConfigExample();
         }
 
         return "";
 
     }
 
-    private String buildImportQuickPerfSqlConfigExample() {
+    // Without Spring Boot, the Spring TestContext Framework ignores @Import on a test class
+    private String buildQuickPerfSqlConfigExample() {
         return                     "\timport org.quickperf.spring.sql.QuickPerfSqlConfig;"
                 + LINE_SEPARATOR + "\t..."
-                + LINE_SEPARATOR + "\t@Import(QuickPerfSqlConfig.class)"
-                + LINE_SEPARATOR + "\tpublic class TestClass {";
+                + LINE_SEPARATOR + "\t@ContextConfiguration(classes = {YourConfig.class, QuickPerfSqlConfig.class})"
+                + LINE_SEPARATOR + "\tpublic class TestClass {"
+                + LINE_SEPARATOR + "You can also put @Import(QuickPerfSqlConfig.class) on YourConfig, or on another @Configuration"
+                + " class of the test. Without Spring Boot, @Import on the test class has no effect.";
     }
 
 

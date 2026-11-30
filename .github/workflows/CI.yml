@@ -156,3 +156,61 @@ jobs:
           path: |
             sql/sql-testcontainers-test/target/mvnlens/
             !sql/sql-testcontainers-test/target/mvnlens/jfr/**
+
+  # Several modules compile with -source 7, which JDK 20 and later reject: JDK 17 builds the project, then the JDK of the
+  # job executes the tests of the Spring Boot 4 module
+  spring-boot-4:
+    runs-on: ubuntu-latest
+    name: Spring Boot ${{ matrix.spring-boot || '4' }}, Java ${{ matrix.java }}
+    strategy:
+      matrix:
+        # The Spring Boot version of the module. The linux job executes its tests on JDK 17
+        java: [21, 25]
+        include:
+          # The oldest Spring Boot 4 line
+          - java: 17
+            spring-boot: 4.0.10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      # JAVA_HOME is the last version, JAVA_HOME_17_X64 the first one
+      - name: Set up JDK 17 and ${{ matrix.java }}
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5
+        with:
+          java-version: |
+            17
+            ${{ matrix.java }}
+          distribution: temurin
+          cache: maven
+      - name: Pre-resolve the mvn-lens extension
+        working-directory: .mvn
+        run: mvn -B -ntp -U dependency:resolve
+      - name: Install mvnd
+        id: mvnd
+        uses: ./.github/actions/setup-mvnd
+        with:
+          version: ${{ env.MVND_VERSION }}
+      - name: Build on JDK 17
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+        run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml install -DskipTests
+      # clean: the build step compiled the modules, with the sources of spring/spring-boot-shared-test-sources, on JDK
+      # 17, against the default Spring Boot version and the jOOQ version for JDK 17. The test steps compile them again,
+      # against the versions that the tests then use
+      - name: Tests on JDK ${{ matrix.java }}
+        env:
+          SPRING_BOOT_VERSION: ${{ matrix.spring-boot }}
+        run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml clean verify -f ./spring/junit6-spring-boot-4-test/pom.xml ${SPRING_BOOT_VERSION:+-Dspring-boot-4.version=$SPRING_BOOT_VERSION}
+      - name: TestNG tests on JDK ${{ matrix.java }}
+        env:
+          SPRING_BOOT_VERSION: ${{ matrix.spring-boot }}
+        run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml clean verify -f ./spring/testng-spring-boot-4-test/pom.xml ${SPRING_BOOT_VERSION:+-Dspring-boot-4.version=$SPRING_BOOT_VERSION}
+      - name: Upload mvn-lens report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mvn-lens-spring-boot-4-java-${{ matrix.java }}
+          path: |
+            spring/junit6-spring-boot-4-test/target/mvnlens/
+            !spring/junit6-spring-boot-4-test/target/mvnlens/jfr/**
+            spring/testng-spring-boot-4-test/target/mvnlens/
+            !spring/testng-spring-boot-4-test/target/mvnlens/jfr/**
