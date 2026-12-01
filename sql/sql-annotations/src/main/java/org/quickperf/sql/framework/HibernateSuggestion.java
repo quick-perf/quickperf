@@ -33,17 +33,17 @@ public enum HibernateSuggestion implements QuickPerfSuggestion {
                     + System.lineSeparator()
                     + "\t                                       or ..."
                     + System.lineSeparator()
-                    + "\t  Some examples: https://stackoverflow.com/questions/32453989/what-is-the-solution-for-the-n1-issue-in-jpa-and-hibernate\";"
+                    + "\t  Some examples: https://stackoverflow.com/questions/32453989/what-is-the-solution-for-the-n1-issue-in-jpa-and-hibernate"
                     + System.lineSeparator()
                     + "\t                 https://stackoverflow.com/questions/52850442/how-to-get-rid-of-n1-with-jpa-criteria-api-in-hibernate/52945771?stw=2#52945771"
                     + System.lineSeparator()
-                    + "\t                 https://thoughts-on-java.org/jpa-21-entity-graph-part-1-named-entity/";
+                    + "\t                 https://thorben-janssen.com/jpa-21-entity-graph-part-1-named-entity/";
             if(ClassPath.INSTANCE.containsSpringDataJpa()) {
                 message +=  System.lineSeparator()
                         +   System.lineSeparator()
                         +   "\t* With Spring Data JPA, you may fix it by adding @EntityGraph(attributePaths = { \"...\" })"
                         +   System.lineSeparator()
-                        +   "\t  on repository method: " + "https://docs.spring.io/spring-data/jpa/docs/current/reference/html/#jpa.entity-graph";
+                        +   "\t  on repository method: " + "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.entity-graph";
             }
             return message;
         }
