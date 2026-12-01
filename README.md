@@ -448,6 +448,24 @@ Many thanks to all our contributors!
             <br/>
             <a href="https://github.com/quick-perf/quickperf/issues?q=author%3Atuannx" title="Bug reports">🐛</a>
         </td>
+        <td align="center">
+            <a href="https://github.com/Hamzablm">
+                <img src="https://avatars.githubusercontent.com/Hamzablm" width="100px;" alt="Hamza"/>
+                <br/>
+                <sub><b>Hamza</b></sub>
+            </a>
+            <br/>
+            <a href="https://github.com/quick-perf/quickperf/commits?author=Hamzablm" title="Code">💻</a>
+        </td>
+        <td align="center">
+            <a href="https://github.com/MaxTekpa494">
+                <img src="https://avatars.githubusercontent.com/MaxTekpa494" width="100px;" alt="Max Tekpa"/>
+                <br/>
+                <sub><b>Max Tekpa</b></sub>
+            </a>
+            <br/>
+            <a href="https://github.com/quick-perf/quickperf/commits?author=MaxTekpa494" title="Code">💻</a>
+        </td>
     </tr>
 </table>
 <a href = "https://allcontributors.org/docs/en/emoji-key">emoji key</a>
