@@ -43,7 +43,7 @@ public class ProfilingParamsExtractorTest {
         // THEN
         assertThat(throwable).isInstanceOf(IllegalArgumentException.class)
                              .hasMessage("The stackDepth of @ProfileConnection should be a positive value"
-                                       + " or -1 to not limit the stack depth, but it is -2.");
+                                       + " or -1 to display at most 1000 elements, but it is -2.");
 
     }
 
