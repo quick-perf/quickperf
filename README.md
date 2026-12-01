@@ -52,7 +52,7 @@
 
 :point_right:  [Spring](https://github.com/quick-perf/doc/wiki/Spring)
 
-[more...](https://github.com/quick-perf/doc/wiki/QuickPerf#execute-quickperf)
+[more...](https://github.com/quick-perf/doc/wiki/QuickPerf#configure)
 
 </br>
 
@@ -64,7 +64,7 @@
 
 :point_right:  [TestNG](https://github.com/quick-perf/doc/wiki/TestNG)
 
-[more...](https://github.com/quick-perf/doc/wiki/QuickPerf#execute-quickperf)
+[more...](https://github.com/quick-perf/doc/wiki/QuickPerf#configure)
 
 ### Frequently Asked Questions
 
