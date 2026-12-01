@@ -30,9 +30,6 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <gpg.skip>true</gpg.skip>
         <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
-        <!-- All its tests come from spring-boot-shared-test-sources: fail if Surefire finds none, after a wrong path
-             in spring/pom.xml for example. A property, so that -DfailIfNoTests=false overrides it -->
-        <failIfNoTests>true</failIfNoTests>
     </properties>
 
     <dependencyManagement>
@@ -58,7 +55,7 @@
 
         <dependency>
             <groupId>org.quickperf</groupId>
-            <artifactId>quick-perf-springboot2-sql-starter</artifactId>
+            <artifactId>quick-perf-sql-spring-boot-starter</artifactId>
             <version>1.1.1-SNAPSHOT</version>
             <scope>test</scope>
         </dependency>

@@ -71,7 +71,7 @@
 
         <dependency>
             <groupId>org.quickperf</groupId>
-            <artifactId>quick-perf-springboot2-sql-starter</artifactId>
+            <artifactId>quick-perf-sql-spring-boot-starter</artifactId>
             <version>1.1.1-SNAPSHOT</version>
             <scope>test</scope>
         </dependency>
