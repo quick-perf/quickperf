@@ -96,6 +96,17 @@
     </build>
 
     <profiles>
+        <!-- The starter of Spring Boot 3 and 4 is Java 17 bytecode: on JDK 8 and 11, Maven skips it. Release on JDK 17:
+             the BOM lists it -->
+        <profile>
+            <id>SpringBootSqlStarter</id>
+            <activation>
+                <jdk>[17,)</jdk>
+            </activation>
+            <modules>
+                <module>spring-boot-sql-starter</module>
+            </modules>
+        </profile>
         <profile>
             <id>SpringBootTests</id>
             <activation>

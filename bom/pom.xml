@@ -109,6 +109,12 @@
                 <artifactId>quick-perf-springboot2-sql-starter</artifactId>
                 <version>1.1.1-SNAPSHOT</version>
             </dependency>
+            <!-- Built on JDK 17 or later only: release on JDK 17 -->
+            <dependency>
+                <groupId>org.quickperf</groupId>
+                <artifactId>quick-perf-sql-spring-boot-starter</artifactId>
+                <version>1.1.1-SNAPSHOT</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 

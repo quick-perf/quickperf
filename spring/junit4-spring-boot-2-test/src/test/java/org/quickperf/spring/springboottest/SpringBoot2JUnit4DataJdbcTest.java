@@ -34,7 +34,8 @@ public class SpringBoot2JUnit4DataJdbcTest {
 
         String testReport = printableResult.toString();
         assertThat(testReport)
-                      .contains("You may think that <1> select statement was sent to the database");
+                      .contains("You may think that <1> select statement was sent to the database")
+                      .contains("But there are in fact <2>");
 
     }
 

@@ -14,7 +14,7 @@ package org.quickperf.spring.springboottest;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.quickperf.spring.boot.QuickPerfProxyBeanAutoConfiguration;
+import org.quickperf.spring.boot.sql.QuickPerfSqlAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.data.jdbc.test.autoconfigure.AutoConfigureDataJdbc;
@@ -44,7 +44,7 @@ class SpringBoot4StarterRegistrationTest {
 
         // THEN
         assertThat(importCandidates.getCandidates())
-                .contains(QuickPerfProxyBeanAutoConfiguration.class.getName());
+                .contains(QuickPerfSqlAutoConfiguration.class.getName());
 
     }
 

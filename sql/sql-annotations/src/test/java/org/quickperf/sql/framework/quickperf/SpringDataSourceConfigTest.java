@@ -22,6 +22,7 @@ import static org.quickperf.sql.framework.quickperf.QuickPerfDependency.QUICKPER
 import static org.quickperf.sql.framework.quickperf.QuickPerfDependency.QUICKPERF_SPRING_BOOT_2_SQL_STARTER;
 import static org.quickperf.sql.framework.quickperf.QuickPerfDependency.QUICKPERF_SQL_SPRING_4;
 import static org.quickperf.sql.framework.quickperf.QuickPerfDependency.QUICKPERF_SQL_SPRING_5;
+import static org.quickperf.sql.framework.quickperf.QuickPerfDependency.QUICKPERF_SQL_SPRING_BOOT_STARTER;
 
 public class SpringDataSourceConfigTest {
 
@@ -57,19 +58,23 @@ public class SpringDataSourceConfigTest {
 
     }
 
+    // The class path of Spring Boot 2 also contains Spring 5
     @Test public void
     should_suggest_the_spring_boot_2_starter_if_it_is_not_on_the_class_path() {
 
         // GIVEN
         ClassPath classPath = mock(ClassPath.class);
-        when(classPath.containsSpringBoot3()).thenReturn(true);
+        when(classPath.containsSpringBoot2()).thenReturn(true);
+        when(classPath.containsSpring5()).thenReturn(true);
 
         // WHEN
         String message = new SpringDataSourceConfig(classPath).getMessage();
 
         // THEN
         assertThat(message).contains("add the following dependency")
-                           .contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId());
+                           .contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SQL_SPRING_BOOT_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SQL_SPRING_5.getArtifactId());
 
     }
 
@@ -89,9 +94,125 @@ public class SpringDataSourceConfigTest {
 
     }
 
+    // On a Spring Boot 2 class path, the jar of a library such as jasypt-spring-boot-3.0.4.jar matches spring-boot-3
+    @Test public void
+    should_suggest_the_spring_boot_2_starter_if_a_jar_name_of_a_spring_boot_2_class_path_contains_spring_boot_3() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot2()).thenReturn(true);
+        when(classPath.containsSpring5()).thenReturn(true);
+        when(classPath.containsSpringBoot3()).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).contains("add the following dependency")
+                           .contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SQL_SPRING_BOOT_STARTER.getArtifactId());
+
+    }
+
+    @Test public void
+    should_suggest_nothing_with_the_spring_boot_2_starter_if_a_jar_name_of_a_spring_boot_2_class_path_contains_spring_boot_4() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot2()).thenReturn(true);
+        when(classPath.containsSpring5()).thenReturn(true);
+        when(classPath.containsSpringBoot4()).thenReturn(true);
+        when(classPath.contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER)).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).isEmpty();
+
+    }
+
+    // The advice tests Spring Boot 3 and 4 before Spring Boot 2
+    @Test public void
+    should_suggest_the_spring_boot_starter_if_a_jar_name_of_a_spring_boot_3_class_path_contains_spring_boot_2() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot3()).thenReturn(true);
+        when(classPath.containsSpring6()).thenReturn(true);
+        when(classPath.containsSpringBoot2()).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).contains("add the following dependency")
+                           .contains(QUICKPERF_SQL_SPRING_BOOT_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId());
+
+    }
+
+    // The class path of Spring Boot 3 also contains Spring 6
+    @Test public void
+    should_suggest_the_spring_boot_starter_with_spring_boot_3_if_it_is_not_on_the_class_path() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot3()).thenReturn(true);
+        when(classPath.containsSpring6()).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).contains("add the following dependency")
+                           .contains(QUICKPERF_SQL_SPRING_BOOT_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SQL_SPRING_5.getArtifactId());
+
+    }
+
+    @Test public void
+    should_suggest_nothing_with_spring_boot_3_if_the_spring_boot_starter_is_on_the_class_path() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot3()).thenReturn(true);
+        when(classPath.containsSpring6()).thenReturn(true);
+        when(classPath.contains(QUICKPERF_SQL_SPRING_BOOT_STARTER)).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).isEmpty();
+
+    }
+
+    // Spring Boot 3 ignores the auto-configurations of spring.factories: the Spring Boot 2 starter registers nothing
+    @Test public void
+    should_suggest_replacing_the_spring_boot_2_starter_with_spring_boot_3() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot3()).thenReturn(true);
+        when(classPath.containsSpring6()).thenReturn(true);
+        when(classPath.contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER)).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId() + " supports Spring Boot 2 only")
+                           .contains("Replace it with")
+                           .contains(QUICKPERF_SQL_SPRING_BOOT_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SQL_SPRING_5.getArtifactId());
+
+    }
+
     // The class path of Spring Boot 4 also contains Spring 7
     @Test public void
-    should_suggest_the_spring_boot_2_starter_with_spring_boot_4_if_it_is_not_on_the_class_path() {
+    should_suggest_the_spring_boot_starter_with_spring_boot_4_if_it_is_not_on_the_class_path() {
 
         // GIVEN
         ClassPath classPath = mock(ClassPath.class);
@@ -103,19 +224,59 @@ public class SpringDataSourceConfigTest {
 
         // THEN
         assertThat(message).contains("add the following dependency")
-                           .contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId())
+                           .contains(QUICKPERF_SQL_SPRING_BOOT_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId())
                            .doesNotContain(QUICKPERF_SQL_SPRING_5.getArtifactId());
 
     }
 
     @Test public void
-    should_suggest_nothing_with_spring_boot_4_if_the_spring_boot_2_starter_is_on_the_class_path() {
+    should_suggest_nothing_with_spring_boot_4_if_the_spring_boot_starter_is_on_the_class_path() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot4()).thenReturn(true);
+        when(classPath.containsSpring7()).thenReturn(true);
+        when(classPath.contains(QUICKPERF_SQL_SPRING_BOOT_STARTER)).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).isEmpty();
+
+    }
+
+    @Test public void
+    should_suggest_replacing_the_spring_boot_2_starter_with_spring_boot_4() {
 
         // GIVEN
         ClassPath classPath = mock(ClassPath.class);
         when(classPath.containsSpringBoot4()).thenReturn(true);
         when(classPath.containsSpring7()).thenReturn(true);
         when(classPath.contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER)).thenReturn(true);
+
+        // WHEN
+        String message = new SpringDataSourceConfig(classPath).getMessage();
+
+        // THEN
+        assertThat(message).contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId() + " supports Spring Boot 2 only")
+                           .contains("Replace it with")
+                           .contains(QUICKPERF_SQL_SPRING_BOOT_STARTER.getArtifactId())
+                           .doesNotContain(QUICKPERF_SQL_SPRING_5.getArtifactId());
+
+    }
+
+    // The Spring Boot 2 starter registers nothing on Spring Boot 4, and the other one configures the proxy
+    @Test public void
+    should_suggest_nothing_with_spring_boot_4_if_both_starters_are_on_the_class_path() {
+
+        // GIVEN
+        ClassPath classPath = mock(ClassPath.class);
+        when(classPath.containsSpringBoot4()).thenReturn(true);
+        when(classPath.containsSpring7()).thenReturn(true);
+        when(classPath.contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER)).thenReturn(true);
+        when(classPath.contains(QUICKPERF_SQL_SPRING_BOOT_STARTER)).thenReturn(true);
 
         // WHEN
         String message = new SpringDataSourceConfig(classPath).getMessage();
@@ -213,7 +374,7 @@ public class SpringDataSourceConfigTest {
         String message = new SpringDataSourceConfig(classPath).getMessage();
 
         // THEN
-        assertThat(message).contains("testImplementation(\"org.quickperf:quick-perf-springboot2-sql-starter\")")
+        assertThat(message).contains("testImplementation(\"org.quickperf:quick-perf-sql-spring-boot-starter\")")
                            .doesNotContain("testCompile");
 
     }

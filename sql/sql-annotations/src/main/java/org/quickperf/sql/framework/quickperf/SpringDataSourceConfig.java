@@ -39,7 +39,24 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                   + LINE_SEPARATOR + format(QUICKPERF_SPRING_BOOT_1_SQL_STARTER);
         }
 
-        if (classPath.containsSpringBoot2() || classPath.containsSpringBoot3() || classPath.containsSpringBoot4()) {
+        // Spring Boot 2 runs on Spring 5. On its class path, a library jar such as jasypt-spring-boot-3.0.4.jar also
+        // matches spring-boot-3
+        if ((classPath.containsSpringBoot3() || classPath.containsSpringBoot4()) && !classPath.containsSpring5()) {
+            if (classPath.contains(QUICKPERF_SQL_SPRING_BOOT_STARTER)) {
+                // The starter configures the proxy
+                return "";
+            }
+            if (classPath.contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER)) {
+                // Spring Boot 3 ignores the auto-configurations of spring.factories: the starter registers nothing
+                return    QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId() + " supports Spring Boot 2 only."
+                        + " Replace it with: "
+                        + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_BOOT_STARTER);
+            }
+            return   "To configure it, add the following dependency: "
+                    + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_BOOT_STARTER);
+        }
+
+        if (classPath.containsSpringBoot2()) {
             if (classPath.contains(QUICKPERF_SPRING_BOOT_2_SQL_STARTER)) {
                 // The starter configures the proxy
                 return "";
