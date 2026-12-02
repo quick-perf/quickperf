@@ -68,6 +68,29 @@ public class SqlExecutionsSerializationTest {
 
     }
 
+    @Test public void
+    should_keep_the_success_and_the_elapsed_time_once_deserialized() throws Exception {
+
+        // GIVEN
+        ExecutionInfo execution = anExecution();
+        execution.setSuccess(true);
+        execution.setElapsedTime(42);
+        SqlExecutions sqlExecutions = new SqlExecutions();
+        sqlExecutions.add(execution, anInsert());
+
+        // WHEN
+        SqlExecutions deserializedSqlExecutions = serializeAndDeserialize(sqlExecutions);
+
+        // THEN
+        assertThat(deserializedSqlExecutions).hasSize(1);
+        for (SqlExecution deserializedSqlExecution : deserializedSqlExecutions) {
+            ExecutionInfo deserializedExecution = deserializedSqlExecution.getExecutionInfo();
+            assertThat(deserializedExecution.isSuccess()).isTrue();
+            assertThat(deserializedExecution.getElapsedTime()).isEqualTo(42);
+        }
+
+    }
+
     private static ExecutionInfo anExecution() {
         ExecutionInfo executionInfo = new ExecutionInfo();
         executionInfo.setDataSourceName("dataSource");
