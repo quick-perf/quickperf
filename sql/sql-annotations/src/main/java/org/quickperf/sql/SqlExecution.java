@@ -120,6 +120,8 @@ public class SqlExecution implements Externalizable {
         out.writeUTF(executionInfo.getStatementType().name());
         out.writeBoolean(executionInfo.isBatch());
         out.writeInt(executionInfo.getBatchSize());
+        out.writeBoolean(executionInfo.isSuccess());
+        out.writeLong(executionInfo.getElapsedTime());
     }
 
     private void writeQueries(ObjectOutput out) throws IOException {
@@ -190,6 +192,8 @@ public class SqlExecution implements Externalizable {
         executionInfo.setStatementType(StatementType.valueOf(in.readUTF()));
         executionInfo.setBatch(in.readBoolean());
         executionInfo.setBatchSize(in.readInt());
+        executionInfo.setSuccess(in.readBoolean());
+        executionInfo.setElapsedTime(in.readLong());
         return executionInfo;
     }
 
