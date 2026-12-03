@@ -27,7 +27,6 @@
         <!-- Installed, so that a consumer module can be built alone, but not deployed -->
         <maven.deploy.skip>true</maven.deploy.skip>
         <gpg.skip>true</gpg.skip>
-        <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
         <allowIncompleteProjects>true</allowIncompleteProjects>
         <!-- Its test class path mixes junit-jupiter-api 5.8.2 with junit-jupiter-engine 5.6.2 -->
         <skipTests>true</skipTests>
