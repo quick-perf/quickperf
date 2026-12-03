@@ -22,7 +22,6 @@
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
         <gpg.skip>true</gpg.skip>
-        <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
         <private.tmpdir>${project.build.directory}/private-tmpdir</private.tmpdir>
     </properties>
 
