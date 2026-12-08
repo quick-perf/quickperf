@@ -47,6 +47,14 @@ public class QuickPerfTestExtension implements TestInstancePreConstructCallback,
 
     static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace.create(QuickPerfTestExtension.class);
 
+    // The exception failing a test that this extension cannot execute, caught in beforeEach, and removed and thrown in
+    // beforeTestExecution, or in afterEach when JUnit does not call beforeTestExecution: a RuntimeException, or a
+    // LinkageError, such as the ExceptionInInitializerError of a class of QuickPerf whose initialization calls a user
+    // class failing, the class specifying the global annotations for example. In the store of the extension
+    // context of the test method or of the test template invocation, never of a class context: Store.get also searches
+    // the parent contexts.
+    private static final String TEST_FAILURE = "testFailure";
+
     private final QuickPerfConfigs quickPerfConfigs = QuickPerfConfigsLoader.INSTANCE.loadQuickPerfConfigs();
 
     // The callbacks and interceptors of this extension mark the threads executing the code of the test class as test
@@ -119,14 +127,28 @@ public class QuickPerfTestExtension implements TestInstancePreConstructCallback,
 
     // Before the beforeEach callbacks of the extensions registered after this one, and the @BeforeEach methods. The
     // context is built here, and not when the test method is intercepted: @DisplaySql registers its recorder when the
-    // context is built, to display the SQL of the @BeforeEach methods too.
+    // context is built, to display the SQL of the @BeforeEach methods too. A test that this extension cannot execute
+    // does not fail here, but in beforeTestExecution or in afterEach, see there: its @BeforeEach and @AfterEach
+    // methods are executed, with nothing recorded.
     @Override
     public void beforeEach(ExtensionContext context) {
         TestThreads.markCurrentThread();
-        if (isInJvmForkedByQuickPerf() || findTestRecording(context) != null) {
-            // quick-perf-junit5 owns the JVMs it starts, or another instance of this extension records the test
+        if (isInJvmForkedByQuickPerf() || findTestRecording(context) != null || findTestFailure(context) != null) {
+            // quick-perf-junit5 owns the JVMs it starts, or another instance of this extension records or fails the
+            // test
             return;
         }
+        try {
+            prepareTestRecording(context);
+        } catch (RuntimeException | LinkageError testFailure) {
+            // Nothing is left to release: building the context releases the recorders already built when it fails
+            context.getStore(NAMESPACE).put(TEST_FAILURE, testFailure);
+        }
+    }
+
+    // Throws if this extension cannot execute the test: quick-perf-junit5 registered too, an annotation needing a
+    // specific JVM, or an invalid annotation value for example
+    private void prepareTestRecording(ExtensionContext context) {
         Method testMethod = context.getRequiredTestMethod();
         PerfAnnotations perfAnnotations = PerfAnnotations.extractFor(quickPerfConfigs, testMethod);
         if (!perfAnnotations.quickPerfDisabled()) {
@@ -147,11 +169,17 @@ public class QuickPerfTestExtension implements TestInstancePreConstructCallback,
         context.getStore(NAMESPACE).put(TestRecording.class, new TestRecording(this, testExecutionContext));
     }
 
-    // After every beforeEach callback, that of quick-perf-junit5 registered on the test method included, and before the
-    // interceptors. Unlike an exception thrown by an interceptor, an exception thrown here never reaches the
-    // TestExecutionExceptionHandler extensions, which could report a test that was never executed as successful.
+    // After every beforeEach callback, that of quick-perf-junit5 registered on the test method included, and every
+    // @BeforeEach method, and before the interceptors. A test that this extension cannot execute fails here, with the
+    // exception caught in beforeEach. Not in beforeEach: JUnit would then skip the beforeEach callbacks of the extensions
+    // registered after this one, but still call their afterEach callbacks. Such an extension would release in afterEach
+    // what it never set up in beforeEach. Unlike an exception thrown by an interceptor, an exception thrown here never
+    // reaches the TestExecutionExceptionHandler extensions, which could report a test that was never executed as
+    // successful. When a @BeforeEach method or a callback called before this one fails or aborts, JUnit does not call
+    // this callback: afterEach then throws the exception.
     @Override
     public void beforeTestExecution(ExtensionContext context) {
+        throwTestFailureIfAny(context);
         if (   isRecordedByThisInstance(context)
             && !findTestRecording(context).testExecutionContext().isQuickPerfDisabled()) {
             JUnit5ExtensionDetector.failIfRegisteredFor(context);
@@ -259,8 +287,15 @@ public class QuickPerfTestExtension implements TestInstancePreConstructCallback,
         }
     }
 
+    // After the afterEach callbacks of the extensions registered after this one
     @Override
     public void afterEach(ExtensionContext context) {
+        // The exception failing a test that this extension cannot execute is still there if JUnit did not call
+        // beforeTestExecution: a @BeforeEach method, a beforeEach callback, or a beforeTestExecution callback called
+        // before this one failed or aborted. The test still fails with it. After an abort, which would report the test
+        // as skipped, JUnit reports this exception, with the abort as a suppressed exception. After a failure, JUnit
+        // reports the failure, with this exception as a suppressed exception.
+        throwTestFailureIfAny(context);
         if (!isRecordedByThisInstance(context)) {
             return;
         }
@@ -279,7 +314,7 @@ public class QuickPerfTestExtension implements TestInstancePreConstructCallback,
                                               && context.getExecutionException().isEmpty();
         if (notExecutedThroughQuickPerf) {
             // An extension registered before this one executed or skipped the test method without proceeding with the
-            // invocation, as QuarkusTestExtension does: the test would pass with no performance property checked
+            // invocation: the test would pass with no performance property checked
             throw new ExtensionConfigurationException(Messages.notExecutedThroughQuickPerf());
         }
     }
@@ -301,6 +336,21 @@ public class QuickPerfTestExtension implements TestInstancePreConstructCallback,
 
     private static TestRecording findTestRecording(ExtensionContext context) {
         return context.getStore(NAMESPACE).get(TestRecording.class, TestRecording.class);
+    }
+
+    private static Throwable findTestFailure(ExtensionContext context) {
+        return context.getStore(NAMESPACE).get(TEST_FAILURE, Throwable.class);
+    }
+
+    // Removed before being thrown: with this extension registered twice, the test fails once
+    private static void throwTestFailureIfAny(ExtensionContext context) {
+        Throwable testFailure = context.getStore(NAMESPACE).remove(TEST_FAILURE, Throwable.class);
+        if (testFailure instanceof Error) {
+            throw (Error) testFailure;
+        }
+        if (testFailure != null) {
+            throw (RuntimeException) testFailure;
+        }
     }
 
     private boolean isRecordedByThisInstance(ExtensionContext context) {

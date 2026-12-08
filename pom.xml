@@ -201,6 +201,7 @@
         <module>junit6</module>
         <module>testng</module>
         <module>spring</module>
+        <module>quarkus</module>
         <module>bom</module>
     </modules>
 

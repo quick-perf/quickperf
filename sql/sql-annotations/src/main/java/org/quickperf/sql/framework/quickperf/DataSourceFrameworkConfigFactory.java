@@ -13,11 +13,13 @@ public class DataSourceFrameworkConfigFactory {
 
     public static QuickPerfSuggestion makeFrom(ClassPath classPath) {
 
+        // Before Spring: a Quarkus application can also have Spring jars, from a library, whereas a Spring application
+        // has no Quarkus jar
+        if(classPath.containsQuarkusCore()) {
+            return new QuarkusDataSourceConfig(classPath);
+        }
         if(classPath.containsSpringCore()) {
             return new SpringDataSourceConfig(classPath);
-        }
-        if(classPath.containsQuarkusCore()) {
-            return new QuarkusDataSourceConfig();
         }
         if(classPath.containsMicronautData()) {
             return new MicronautDataConfig();

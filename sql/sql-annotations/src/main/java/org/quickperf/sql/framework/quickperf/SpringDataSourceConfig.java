@@ -28,7 +28,7 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                 return "";
             }
             return "To configure it, add the following dependency: "
-                  + LINE_SEPARATOR + format(QUICKPERF_SPRING_BOOT_1_SQL_STARTER);
+                  + LINE_SEPARATOR + QUICKPERF_SPRING_BOOT_1_SQL_STARTER.formatForBuildTools();
         }
 
         // Spring Boot 2 runs on Spring 5. On its class path, a library jar such as jasypt-spring-boot-3.0.4.jar also
@@ -42,10 +42,10 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                 // Spring Boot 3 ignores the auto-configurations of spring.factories: the starter registers nothing
                 return    QUICKPERF_SPRING_BOOT_2_SQL_STARTER.getArtifactId() + " supports Spring Boot 2 only."
                         + " Replace it with: "
-                        + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_BOOT_STARTER);
+                        + LINE_SEPARATOR + QUICKPERF_SQL_SPRING_BOOT_STARTER.formatForBuildTools();
             }
             return   "To configure it, add the following dependency: "
-                    + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_BOOT_STARTER);
+                    + LINE_SEPARATOR + QUICKPERF_SQL_SPRING_BOOT_STARTER.formatForBuildTools();
         }
 
         if (classPath.containsSpringBoot2()) {
@@ -54,7 +54,7 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                 return "";
             }
             return   "To configure it, add the following dependency: "
-                    + LINE_SEPARATOR + format(QUICKPERF_SPRING_BOOT_2_SQL_STARTER);
+                    + LINE_SEPARATOR + QUICKPERF_SPRING_BOOT_2_SQL_STARTER.formatForBuildTools();
         }
 
         if (classPath.containsSpring4()) {
@@ -64,7 +64,7 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                         + LINE_SEPARATOR;
             }
             return   "To configure the proxy, add the following dependency: "
-                    + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_4)
+                    + LINE_SEPARATOR + QUICKPERF_SQL_SPRING_4.formatForBuildTools()
                     + LINE_SEPARATOR + "Then add QuickPerfSqlConfig to the configuration classes of the test:"
                     + LINE_SEPARATOR + buildQuickPerfSqlConfigExample();
         }
@@ -77,7 +77,7 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                         + LINE_SEPARATOR;
             }
             return  "To configure the proxy, add the following dependency: "
-                    + LINE_SEPARATOR + format(QUICKPERF_SQL_SPRING_5)
+                    + LINE_SEPARATOR + QUICKPERF_SQL_SPRING_5.formatForBuildTools()
                     + LINE_SEPARATOR + "Then add QuickPerfSqlConfig to the configuration classes of the test:"
                     + LINE_SEPARATOR + buildQuickPerfSqlConfigExample();
         }
@@ -94,20 +94,6 @@ class SpringDataSourceConfig implements QuickPerfSuggestion {
                 + LINE_SEPARATOR + "\tpublic class TestClass {"
                 + LINE_SEPARATOR + "You can also put @Import(QuickPerfSqlConfig.class) on YourConfig, or on another @Configuration"
                 + " class of the test. Without Spring Boot, @Import on the test class has no effect.";
-    }
-
-
-    public String format(QuickPerfDependency quickPerfDependency) {
-        return    "\t* Maven"
-                + LINE_SEPARATOR
-                + quickPerfDependency.toMavenWithVersion()
-                + LINE_SEPARATOR
-                + "\t* Gradle"
-                + LINE_SEPARATOR
-                + quickPerfDependency.toGradleWithVersion()
-                + LINE_SEPARATOR
-                + "\t* Other: " + quickPerfDependency.getMavenSearchLink()
-                ;
     }
 
 }

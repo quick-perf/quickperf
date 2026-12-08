@@ -10,7 +10,8 @@ public enum QuickPerfDependency {
     , QUICKPERF_SPRING_BOOT_2_SQL_STARTER("quick-perf-springboot2-sql-starter")
     , QUICKPERF_SQL_SPRING_BOOT_STARTER("quick-perf-sql-spring-boot-starter")
     , QUICKPERF_SQL_SPRING_4("quick-perf-sql-spring4")
-    , QUICKPERF_SQL_SPRING_5("quick-perf-sql-spring5");
+    , QUICKPERF_SQL_SPRING_5("quick-perf-sql-spring5")
+    , QUICKPERF_SQL_QUARKUS("quick-perf-sql-quarkus");
 
     private final String groupId = "org.quickperf";
 
@@ -38,6 +39,18 @@ public enum QuickPerfDependency {
 
     String getMavenSearchLink() {
         return "https://search.maven.org/search?q=a:" + artifactId;
+    }
+
+    String formatForBuildTools() {
+        return    "\t* Maven"
+                + System.lineSeparator()
+                + toMavenWithVersion()
+                + System.lineSeparator()
+                + "\t* Gradle"
+                + System.lineSeparator()
+                + toGradleWithVersion()
+                + System.lineSeparator()
+                + "\t* Other: " + getMavenSearchLink();
     }
 
 }

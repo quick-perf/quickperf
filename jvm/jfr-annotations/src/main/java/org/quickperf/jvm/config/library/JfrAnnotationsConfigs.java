@@ -20,6 +20,13 @@ import org.quickperf.testlauncher.JvmOption;
 import java.lang.annotation.Annotation;
 import java.util.List;
 
+/**
+ * QuickPerf loads these configurations for every test when quick-perf-jfr-annotations is on the class path, even for a
+ * test without JFR annotation. Loading them must not need JDK Mission Control (JMC) or jsoup: with mvn quarkus:test, the
+ * class loader of QuickPerf does not see these libraries, and a test having only SQL annotations would fail. This is
+ * why JmcRulesEvaluator, whose static field lists JMC classes, is separate from JmcRuleCountMeasureExtractor.
+ * JvmAnnotationConfigsWithoutThirdPartyLibrariesTest checks it.
+ */
 public class JfrAnnotationsConfigs {
 
     private JfrAnnotationsConfigs() { }

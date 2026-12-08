@@ -68,11 +68,11 @@ public @interface ProfileConnection {
     boolean displayStackTrace() default false;
 
     /**
-     * If the stack trace display is enabled, the <code>filterStackTrace</code> element allows removing elements from the stack traces coming from <code>QuickPerf</code>, <code>JUnit 4</code>, <code>JUnit 5</code>, and <code>TestNG</code>.
+     * If the stack trace display is enabled, the <code>filterStackTrace</code> element allows removing elements from the stack traces coming from <code>QuickPerf</code>, <code>JUnit 4</code>, <code>JUnit 5</code>, <code>TestNG</code>, and the JUnit extension of <code>@QuarkusTest</code>.
      * By default, the annotation filters the stack trace elements.
      *
      * @return True id the annotation has to remove <code>QuickPerf</code>, <code>JUnit 4</code>,
-     * <code>JUnit 5</code>, and <code>TestNG</code> elements from the stack traces.
+     * <code>JUnit 5</code>, <code>TestNG</code>, and <code>@QuarkusTest</code> elements from the stack traces.
      */
     boolean filterStackTrace() default true;
 

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    SPDX-License-Identifier: Apache-2.0
+    Copyright 2019-present the original author or authors.
+
+-->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>quick-perf-sql-quarkus-parent</artifactId>
+        <groupId>org.quickperf</groupId>
+        <version>1.2.1-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>quick-perf-sql-quarkus</artifactId>
+
+    <dependencies>
+        <!-- Required by the extension-descriptor goal, which records the Quarkus version the extension is built with -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.quickperf</groupId>
+            <artifactId>quick-perf-sql-annotations</artifactId>
+            <version>1.2.1-SNAPSHOT</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Writes META-INF/quarkus-extension.properties: the deployment artifact, and the parent-first artifacts -->
+            <plugin>
+                <groupId>io.quarkus</groupId>
+                <artifactId>quarkus-extension-maven-plugin</artifactId>
+                <version>${quarkus.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>extension-descriptor</goal>
+                        </goals>
+                        <configuration>
+                            <!-- Quarkus loads these artifacts with the class loader of JUnit, not with the one of the
+                                 application:
+                                 - the QuickPerf JUnit extension and the proxy of the connections then share one copy
+                                   of the static state of QuickPerf (SqlRecorderRegistry, global annotations);
+                                 - QuickPerf recognizes an annotation by its class (Class identity): the annotation
+                                   types of the configurations that the JUnit extension loads must be those of the test
+                                   class. From Quarkus 3.22 on, and under continuous testing, Quarkus loads a
+                                   @QuarkusTest class with its own class loader: with an annotation library missing
+                                   from the list, this class gets annotation types of another class loader, which
+                                   QuickPerf ignores without any message. So every QuickPerf annotation library is in
+                                   the list: quick-perf-sql-annotations, quick-perf-jvm-annotations and
+                                   quick-perf-jfr-annotations. The annotations of the last two do not work on a
+                                   @QuarkusTest test: it fails, instead of passing with the annotation ignored.
+                                 The list contains the QuickPerf JUnit extensions, the QuickPerf annotation libraries
+                                 with the QuickPerf artifacts they depend on, and datasource-proxy, with which
+                                 quick-perf-sql-annotations proxies the connections under @QuarkusTest. Under continuous
+                                 testing (mvn quarkus:test), Quarkus adds the artifacts of the list to the class path of
+                                 the JVM it starts, but not their dependencies: a missing one only fails there.
+                                 ParentFirstArtifactsTest of quarkus-sql-test checks the list.
+                                 Not the other third-party dependencies of the QuickPerf artifacts: commons-io
+                                 (quick-perf-core), JDK Mission Control (JMC: the org.openjdk.jmc artifacts, with
+                                 org.owasp.encoder:encoder and org.lz4:lz4-java) and jsoup (quick-perf-jfr-annotations).
+                                 Only the analysis of the JFR recording of a test executed in a dedicated JVM and the
+                                 RSS measure use them, and the annotations needing a dedicated JVM do not work on a
+                                 @QuarkusTest test. Loading the configurations of the annotations, which QuickPerf does
+                                 for every test, does not load their classes.
+                                 JvmAnnotationConfigsWithoutThirdPartyLibrariesTest of quick-perf-jfr-annotations checks
+                                 it for quick-perf-core, quick-perf-jvm-annotations and quick-perf-jfr-annotations, the
+                                 QuickPerf artifacts declaring or using them (quick-perf-sql-annotations does not use
+                                 them), and continuous-testing.sh of quarkus-sql-test (each CI run for one Quarkus
+                                 line, the scheduled runs for every line) checks it for every
+                                 artifact of the list. A third-party artifact of the list would also be loaded
+                                 parent-first for every application using it with quick-perf-sql-quarkus, in its
+                                 @QuarkusTest tests, continuous testing and dev mode: Quarkus applies the list to the
+                                 artifacts of the application having these coordinates, even if no QuickPerf artifact
+                                 depends on them (lz4-java is a dependency of the Kafka clients, for example). An
+                                 artifact of the list that is not on the class path is ignored. -->
+                            <parentFirstArtifacts>
+                                <parentFirstArtifact>org.quickperf:quick-perf-core</parentFirstArtifact>
+                                <parentFirstArtifact>org.quickperf:quick-perf-sql-annotations</parentFirstArtifact>
+                                <parentFirstArtifact>net.ttddyy:datasource-proxy</parentFirstArtifact>
+                                <parentFirstArtifact>org.quickperf:quick-perf-junit5</parentFirstArtifact>
+                                <parentFirstArtifact>org.quickperf:quick-perf-junit6</parentFirstArtifact>
+                                <parentFirstArtifact>org.quickperf:quick-perf-jvm-annotations</parentFirstArtifact>
+                                <parentFirstArtifact>org.quickperf:quick-perf-jvm-core</parentFirstArtifact>
+                                <parentFirstArtifact>org.quickperf:quick-perf-jfr-annotations</parentFirstArtifact>
+                            </parentFirstArtifacts>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

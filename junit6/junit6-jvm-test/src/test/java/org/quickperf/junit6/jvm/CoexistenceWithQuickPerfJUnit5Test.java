@@ -23,11 +23,6 @@ import org.quickperf.sql.SqlRecorderRegistry;
 import org.quickperf.sql.annotation.DisplaySql;
 import org.quickperf.sql.display.DisplaySqlRecorder;
 
-import java.io.IOException;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -40,8 +35,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 // quick-perf-junit5 can end up on the class path of a JUnit 6 test, during a migration for example. If both extensions
 // recorded a test, their SQL recorders would displace each other: quick-perf-junit6 fails a test registered with both,
-// before any test method is executed and before quick-perf-junit5 starts a JVM. The check fires in beforeAll, beforeEach,
-// beforeTestExecution or before a dynamic test, depending on the order of registration.
+// before any test method is executed and before quick-perf-junit5 starts a JVM. The check fires in beforeAll, in
+// beforeTestExecution or before a dynamic test, depending on the order of registration: quick-perf-junit6 throws
+// nothing from beforeEach, where it only detects the failure of the test.
 class CoexistenceWithQuickPerfJUnit5Test {
 
     private static final String BOTH_EXTENSIONS_REGISTERED =
@@ -51,22 +47,6 @@ class CoexistenceWithQuickPerfJUnit5Test {
     private static final String AUTODETECTION_ENABLED = "junit.jupiter.extensions.autodetection.enabled";
 
     private static final String AUTODETECTION_EXCLUDE = "junit.jupiter.extensions.autodetection.exclude";
-
-    // Surefire sets a private java.io.tmpdir for this module: quick-perf-junit5 creates a working folder there for a
-    // test needing a specific JVM
-    private static final Path TEMPORARY_DIRECTORY = createTemporaryDirectory();
-
-    private static Path createTemporaryDirectory() {
-        try {
-            return Files.createDirectories(Paths.get(System.getProperty("java.io.tmpdir")));
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    // The folders already there: left by a build without clean, or by QuickPerfJUnit5DynamicTestsOnJUnit6Test when
-    // -Dtest makes both Surefire executions of this module execute both classes. The tests check that no other appears.
-    private static final List<Path> WORKING_FOLDERS_BEFORE_THE_TESTS = quickPerfWorkingFolders();
 
     // Counts the executions of the test methods of each fixture class
     static class CountingExecutions {
@@ -112,7 +92,7 @@ class CoexistenceWithQuickPerfJUnit5Test {
         // WHEN
         JUnit5TestsResult result = JUnit5Tests.createInstance(NotAnnotated.class, configurationParameters).run();
 
-        // THEN: in beforeAll or beforeEach, depending on the order of the class path
+        // THEN: in beforeAll or beforeTestExecution, depending on the order of the class path
         assertThat(result.getNumberOfFailures()).isPositive();
         assertThatNothingWasExecutedOrLeft(NotAnnotated.class, result);
 
@@ -238,7 +218,8 @@ class CoexistenceWithQuickPerfJUnit5Test {
         // WHEN
         JUnit5TestsResult result = JUnit5Tests.createInstance(JUnit6ThenJUnit5QuickPerfTest.class).run();
 
-        // THEN: in beforeEach, before quick-perf-junit5 builds its context
+        // THEN: detected in beforeEach, before quick-perf-junit5 builds its context, which it releases in afterEach, and
+        // thrown in beforeTestExecution
         assertThat(result.getNumberOfFailures()).isEqualTo(2);
         assertThatNothingWasExecutedOrLeft(JUnit6ThenJUnit5QuickPerfTest.class, result);
 
@@ -262,7 +243,8 @@ class CoexistenceWithQuickPerfJUnit5Test {
         // WHEN
         JUnit5TestsResult result = JUnit5Tests.createInstance(JUnit5OnTheClassAndJUnit6OnTheMethod.class).run();
 
-        // THEN: in beforeEach, after quick-perf-junit5 built its context, which it releases in afterEach
+        // THEN: detected in beforeEach, after quick-perf-junit5 built its context, which it releases in afterEach, and
+        // thrown in beforeTestExecution
         assertThat(result.getNumberOfFailures()).isOne();
         assertThatNothingWasExecutedOrLeft(JUnit5OnTheClassAndJUnit6OnTheMethod.class, result);
 
@@ -379,7 +361,8 @@ class CoexistenceWithQuickPerfJUnit5Test {
         // WHEN
         JUnit5TestsResult result = JUnit5Tests.createInstance(JUnit6InANonStaticField.class, configurationParameters).run();
 
-        // THEN: in beforeEach, after quick-perf-junit5 built its context, which it releases in afterEach
+        // THEN: detected in beforeEach, after quick-perf-junit5 built its context, which it releases in afterEach, and
+        // thrown in beforeTestExecution
         assertThat(result.getNumberOfFailures()).isOne();
         assertThatNothingWasExecutedOrLeft(JUnit6InANonStaticField.class, result);
 
@@ -435,12 +418,12 @@ class CoexistenceWithQuickPerfJUnit5Test {
         // WHEN
         JUnit5TestsResult result = JUnit5Tests.createInstance(TestNeedingASpecificJvm.class).run();
 
-        // THEN: in beforeEach, before quick-perf-junit5 builds a context, and before the annotation check
+        // THEN: detected in beforeEach, before the annotation check, and thrown in beforeTestExecution, before the
+        // interceptors. quick-perf-junit5, registered after quick-perf-junit6, builds its context in its beforeEach
+        // callback, which creates the working folder of the JVM it would start, but starts no JVM.
         assertThat(result.getNumberOfFailures()).isOne();
         assertThat(result.getJvmExecutionReports()).as("tests executed in any JVM").isEmpty();
         assertThat(result.getErrorReport()).doesNotContain("@HeapSize needs QuickPerf to start a dedicated JVM");
-        assertThat(quickPerfWorkingFolders()).as("working folders created by quick-perf-junit5")
-                                             .isSubsetOf(WORKING_FOLDERS_BEFORE_THE_TESTS);
         assertThatNothingWasExecutedOrLeft(TestNeedingASpecificJvm.class, result);
 
     }
@@ -458,7 +441,7 @@ class CoexistenceWithQuickPerfJUnit5Test {
 
     }
 
-    // quick-perf-junit6 registered first: it would fail the test in beforeEach
+    // quick-perf-junit6 registered first: it would fail the test in beforeTestExecution
     @QuickPerfTest
     @org.quickperf.junit5.QuickPerfTest
     static class QuickPerfDisabledOnTheTestMethod extends CountingExecutions {
@@ -525,18 +508,6 @@ class CoexistenceWithQuickPerfJUnit5Test {
         assertThat(SqlRecorderRegistry.INSTANCE.getSqlRecorderOfType(DisplaySqlRecorder.class))
                 .as("recorder of @DisplaySql left registered on the thread of the test")
                 .isNull();
-    }
-
-    private static List<Path> quickPerfWorkingFolders() {
-        List<Path> workingFolders = new ArrayList<>();
-        try (DirectoryStream<Path> folders = Files.newDirectoryStream(TEMPORARY_DIRECTORY, "QuickPerf-*")) {
-            for (Path folder : folders) {
-                workingFolders.add(folder);
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-        return workingFolders;
     }
 
 }

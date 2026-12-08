@@ -291,3 +291,110 @@ jobs:
             !spring/junit6-spring-boot-4-test/target/mvnlens/jfr/**
             spring/testng-spring-boot-4-test/target/mvnlens/
             !spring/testng-spring-boot-4-test/target/mvnlens/jfr/**
+
+  # quick-perf-sql-quarkus, tested against each supported Quarkus line: a line is listed as supported in the
+  # documentation only while its row is here and green. A push or a pull request executes three rows, the daily run all of
+  # them. JDK 17 builds the project, then the JDK of the row executes the tests. The "linux" job also executes them on JDK
+  # 17, against Quarkus 3.8, the version the extension is compiled with, except the scenarios that need Docker
+  # (testcontainers profile of quarkus-sql-test), which only this job executes
+  quarkus:
+    runs-on: ubuntu-latest
+    name: Quarkus ${{ matrix.quarkus }}, Java ${{ matrix.java }}
+    strategy:
+      # A failed job does not cancel the others, which can then save their Maven repository
+      fail-fast: false
+      matrix:
+        # A row is a Quarkus line, which quarkus-version.sh resolves to its last release on Maven Central, and a JDK.
+        # First list, for every run: the last tested line with JUnit 5, the last Quarkus 3 line, and Quarkus 4 on the
+        # last JDK. Second list, for the daily run or a run started by hand: the other rows, and "latest", the last
+        # Quarkus release whatever its line, the early warning for a new line.
+        # An expression builds the list: a matrix exclude cannot remove a row of the include list
+        include: >-
+          ${{ fromJSON(format('[{0}{1}]',
+          '{"quarkus":"3.27","java":17},{"quarkus":"3.40","java":17},{"quarkus":"4.0","java":25}',
+          (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          && ',{"quarkus":"3.8","java":17},{"quarkus":"3.15","java":17},{"quarkus":"3.20","java":17},{"quarkus":"3.33","java":17},{"quarkus":"3.40","java":21},{"quarkus":"4.0","java":21},{"quarkus":"latest","java":21}'
+          || '')) }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      # JAVA_HOME is the last version, JAVA_HOME_17_X64 the first one
+      - name: Set up JDK 17 and ${{ matrix.java }}
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5
+        with:
+          java-version: |
+            17
+            ${{ matrix.java }}
+          distribution: temurin
+      # The key holds the Quarkus line of the matrix, which is not in the POMs. For a new release of the line, the job
+      # restores the cache of the previous one, and downloads the rest
+      - name: Restore the Maven repository
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-quarkus-${{ matrix.quarkus }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-quarkus-${{ matrix.quarkus }}-
+            maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
+      - name: Pre-resolve the mvn-lens extension
+        working-directory: .mvn
+        run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
+      - name: Install mvnd
+        id: mvnd
+        uses: ./.github/actions/setup-mvnd
+        with:
+          version: ${{ env.MVND_VERSION }}
+      # shell: bash adds pipefail, so that a failure of the script fails the step instead of leaving the version empty
+      - name: Resolve the Quarkus version
+        id: quarkus
+        shell: bash
+        env:
+          QUARKUS_LINE: ${{ matrix.quarkus }}
+        run: bash ./quarkus/quarkus-sql-test/quarkus-version.sh "$QUARKUS_LINE" | tee -a "$GITHUB_OUTPUT"
+      # The QuickPerf artifacts of quarkus-sql-test, with -am for their QuickPerf dependencies. jvm/jfr-annotations is
+      # listed: quarkus-sql-test depends on it, but none of the other modules does
+      - name: Build on JDK 17
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+        run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml install -DskipTests -pl quarkus/sql-quarkus/deployment,junit5/junit5-extension,junit6/junit6-extension,jvm/jfr-annotations -am
+      # The testcontainers profile adds the scenarios that need Docker: Quarkus Dev Services start a PostgreSQL container.
+      # Plain Maven: Quarkus reads the profiles in MAVEN_CMD_LINE_ARGS, which the mvn script sets and mvnd does not. With
+      # mvnd, the tests would run without the PostgreSQL driver of the testcontainers profile
+      - name: Tests with Quarkus ${{ steps.quarkus.outputs.version }} on JDK ${{ matrix.java }}
+        env:
+          MAVEN_ARGS_OF_THE_VERSION: ${{ steps.quarkus.outputs.maven_args }}
+        run: mvn -B -ntp --global-settings .mvn/settings.xml clean verify -f ./quarkus/quarkus-sql-test/pom.xml $MAVEN_ARGS_OF_THE_VERSION -P testcontainers
+      # Some defects only appear under mvn quarkus:test, for example a configuration class of the user that the class
+      # loader of QuickPerf does not see. A push or a pull request executes it for one row, the daily run for every row.
+      # Plain Maven, which stops with the script, not the daemon
+      - name: Continuous testing with Quarkus ${{ steps.quarkus.outputs.version }} on JDK ${{ matrix.java }}
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (matrix.quarkus == '3.40' && matrix.java == 17)
+        env:
+          MAVEN_ARGS_OF_THE_VERSION: ${{ steps.quarkus.outputs.maven_args }}
+          MVN: mvn --global-settings ${{ github.workspace }}/.mvn/settings.xml
+        run: bash ./quarkus/quarkus-sql-test/continuous-testing.sh $MAVEN_ARGS_OF_THE_VERSION -P testcontainers
+      - name: Save the Maven repository
+        if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: quarkus-${{ matrix.quarkus }}-java-${{ matrix.java }}-reports
+          path: |
+            quarkus/quarkus-sql-test/target/surefire-reports/
+            quarkus/quarkus-sql-test/target/failsafe-reports/
+            quarkus/quarkus-sql-test/target/quarkus-scenarios.txt
+            quarkus/quarkus-sql-test/target/quarkus-integration-test-scenarios.txt
+            quarkus/quarkus-sql-test/target/continuous-testing.log
+      - name: Upload mvn-lens report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mvn-lens-quarkus-${{ matrix.quarkus }}-java-${{ matrix.java }}
+          path: |
+            quarkus/quarkus-sql-test/target/mvnlens/
+            !quarkus/quarkus-sql-test/target/mvnlens/jfr/**

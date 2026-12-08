@@ -112,7 +112,7 @@ class JUnit6ExtensionTest {
 
     }
 
-    // Executes the test method itself and skips the invocation, as QuarkusTestExtension does
+    // Executes the test method itself and skips the invocation
     static class ExecutingTheTestMethodItself implements InvocationInterceptor {
 
         @Override

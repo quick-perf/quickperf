@@ -52,6 +52,8 @@
 
 :point_right:  [Spring](https://github.com/quick-perf/doc/wiki/Spring)
 
+:point_right:  [Quarkus](https://github.com/quick-perf/doc/wiki/Quarkus)
+
 [more...](https://github.com/quick-perf/doc/wiki/QuickPerf#configure)
 
 </br>
