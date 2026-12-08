@@ -228,7 +228,7 @@ public class ExpectJdbcBatchingWithBatchSizeTest {
         String testReport = printableResult.toString();
         assertThat(testReport)
                 .contains("[PERF] Expected batch size <30> but is <0>.")
-                .doesNotContain(".contains(hibernate.jdbc.batch_size)");
+                .doesNotContain("hibernate.jdbc.batch_size");
 
     }
 

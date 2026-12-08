@@ -8,7 +8,9 @@ import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
+import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.DynamicTestInvocationContext;
+import org.junit.jupiter.api.extension.ExtensionConfigurationException;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.InvocationInterceptor;
 import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
@@ -49,8 +51,8 @@ import java.util.Collections;
  * {@code META-INF/services/org.junit.jupiter.api.extension.Extension}. It needs JUnit 5.6 or later, and also runs on
  * JUnit 6.
  */
-public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCallback, AfterEachCallback
-                                             , InvocationInterceptor {
+public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCallback, BeforeTestExecutionCallback
+                                             , AfterEachCallback, InvocationInterceptor {
 
     private static final ExtensionContext.Namespace NAMESPACE =
             ExtensionContext.Namespace.create(QuickPerfTestExtension.class);
@@ -62,6 +64,26 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
 
     // A dynamic test is not invoked by reflection: there is no allocation to subtract
     private static final int DYNAMIC_TEST_ALLOCATION_OFFSET = 0;
+
+    // In the store of the extension context of the test method or of the test template invocation, never of a class
+    // context: Store.get also searches the parent contexts
+    private static final String TEST_METHOD_INTERCEPTED = "testMethodIntercepted";
+
+    // The exception failing a test that this extension cannot prepare, because of an invalid annotation value for example,
+    // caught in beforeEach, and removed and thrown in beforeTestExecution, or in afterEach when JUnit does not call
+    // beforeTestExecution: a RuntimeException, or a LinkageError, such as the ExceptionInInitializerError of a class of
+    // QuickPerf whose initialization calls a user class failing, the class specifying the global annotations for example.
+    // In the store of the extension context of the test method or of the test template invocation, as
+    // TEST_METHOD_INTERCEPTED.
+    private static final String TEST_FAILURE = "testFailure";
+
+    private static final String NOT_EXECUTED_THROUGH_QUICKPERF_MESSAGE =
+              "[QUICK PERF] The QuickPerf JUnit 5 extension (quick-perf-junit5) did not execute the test method, so it"
+            + " checked no performance property: an extension registered before it executed or skipped the test"
+            + " method itself."
+            + System.lineSeparator()
+            + "Register QuickPerf first: declare @QuickPerfTest before the other extension annotations, or enable the"
+            + " autodetection of extensions.";
 
     private final QuickPerfConfigs quickPerfConfigs =  QuickPerfConfigsLoader.INSTANCE.loadQuickPerfConfigs();
 
@@ -115,6 +137,16 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
         // Before the beforeEach callbacks of the extensions registered after this one, and the @BeforeEach methods
         TestThreads.markCurrentThread();
         markRegistrationIn(extensionContext);
+        // A test that cannot be prepared fails in beforeTestExecution, see there. Without a TestExecutionContext, its
+        // @BeforeEach and @AfterEach methods are executed in this JVM, and afterEach checks nothing.
+        try {
+            prepareTestExecutionContext(extensionContext);
+        } catch (RuntimeException | LinkageError testFailure) {
+            extensionContext.getStore(NAMESPACE).put(TEST_FAILURE, testFailure);
+        }
+    }
+
+    private void prepareTestExecutionContext(ExtensionContext extensionContext) {
         Method testMethod = extensionContext.getRequiredTestMethod();
         if (isTestFactory(testMethod)) {
             // A test factory has no TestExecutionContext: each of its dynamic tests has its own, see
@@ -127,6 +159,28 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
                                                             , testMethod
                                                             , junit5AllocationOffset);
         extensionContext.getStore(NAMESPACE).put(TestExecutionContext.class, testExecutionContext);
+    }
+
+    // After every beforeEach callback and @BeforeEach method, and before the interceptors of the test method. A test that
+    // cannot be prepared, because of an invalid annotation value for example, fails here and not in beforeEach: JUnit
+    // would then skip the beforeEach callbacks of the extensions registered after this one, but still call their
+    // afterEach callbacks. Such an extension would release in afterEach what it never set up in beforeEach.
+    // Not in an interceptor either: an extension registered before this one can execute the test method itself, and a
+    // TestExecutionExceptionHandler could report the test as successful.
+    @Override
+    public void beforeTestExecution(ExtensionContext extensionContext) {
+        throwTestFailureIfAny(extensionContext);
+    }
+
+    // Removed before being thrown: with this extension registered twice, the test fails once
+    private static void throwTestFailureIfAny(ExtensionContext extensionContext) {
+        Throwable testFailure = extensionContext.getStore(NAMESPACE).remove(TEST_FAILURE, Throwable.class);
+        if (testFailure instanceof Error) {
+            throw (Error) testFailure;
+        }
+        if (testFailure != null) {
+            throw (RuntimeException) testFailure;
+        }
     }
 
     // As JUnit, which executes a method returning void, and annotated with @TestFactory and @Test, as a test method
@@ -146,10 +200,39 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
     // executed by this thread. The resources can be released twice.
     @Override
     public void afterEach(ExtensionContext extensionContext) {
+        // The exception failing a test that this extension cannot prepare is still there if JUnit did not call
+        // beforeTestExecution: a @BeforeEach method, a beforeEach callback, or a beforeTestExecution callback called
+        // before this one failed or aborted. The test still fails with it. After an abort, which would report the test
+        // as skipped, JUnit reports this exception, with the abort as a suppressed exception. After a failure, JUnit
+        // reports the failure, with this exception as a suppressed exception.
+        throwTestFailureIfAny(extensionContext);
         TestExecutionContext testExecutionContext = getTestExecutionContext(extensionContext);
-        if (testExecutionContext != null) {
-            testExecutionContext.cleanResources();
+        if (testExecutionContext == null) {
+            // A test factory, whose dynamic tests QuickPerf checks when it intercepts them, or a test failed by the
+            // building of its context
+            return;
         }
+        testExecutionContext.cleanResources();
+        // A test with no annotation applied has no performance property that could go unchecked
+        boolean notExecutedThroughQuickPerf =    !isTestMethodIntercepted(extensionContext)
+                                              && !testExecutionContext.isQuickPerfDisabled()
+                                              && testExecutionContext.getPerfAnnotations().length > 0
+                                              && !extensionContext.getExecutionException().isPresent();
+        if (notExecutedThroughQuickPerf) {
+            // An extension registered before this one executed or skipped the test method without proceeding with the
+            // invocation: the test would pass with no performance property checked
+            throw new ExtensionConfigurationException(NOT_EXECUTED_THROUGH_QUICKPERF_MESSAGE);
+        }
+    }
+
+    // Called first by the interceptors of the test method and of the test template invocations: a test that QuickPerf
+    // executes in a JVM started for it is executed through QuickPerf too, although this JVM skips the invocation.
+    private static void markTestMethodIntercepted(ExtensionContext extensionContext) {
+        extensionContext.getStore(NAMESPACE).put(TEST_METHOD_INTERCEPTED, Boolean.TRUE);
+    }
+
+    private static boolean isTestMethodIntercepted(ExtensionContext extensionContext) {
+        return extensionContext.getStore(NAMESPACE).get(TEST_METHOD_INTERCEPTED) != null;
     }
 
     private int findJunit5AllocationOffset() {
@@ -213,6 +296,7 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
         // Be careful that this method will be called by each invocation of the test template defines by a single test template method.
         // Normal lifecycle will apply.
         TestThreads.markCurrentThread();
+        markTestMethodIntercepted(extensionContext);
         TestExecutionContext testExecutionContext = getTestExecutionContext(extensionContext);
 
         if (testExecutionContext.isQuickPerfDisabled()) {
@@ -235,6 +319,7 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
                                     , ReflectiveInvocationContext<Method> invocationContext
                                     , ExtensionContext extensionContext) throws Throwable {
         TestThreads.markCurrentThread();
+        markTestMethodIntercepted(extensionContext);
         TestExecutionContext testExecutionContext = getTestExecutionContext(extensionContext);
         if (testExecutionContext.isQuickPerfDisabled()) {
             invocation.proceed();

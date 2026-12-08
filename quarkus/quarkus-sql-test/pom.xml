@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    SPDX-License-Identifier: Apache-2.0
+    Copyright 2019-present the original author or authors.
+
+-->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>quick-perf-quarkus-parent</artifactId>
+        <groupId>org.quickperf</groupId>
+        <version>1.2.1-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Tests quick-perf-sql-quarkus with the Quarkus version given by quarkus.version. The CI runs them for each
+         supported Quarkus line:
+         mvn clean verify -f quarkus/quarkus-sql-test/pom.xml -Dquarkus.version=<version> -P <quarkus-junit5|quarkus-junit6>
+         adding -Dquarkus.rest.artifact=quarkus-rest from Quarkus 3.9 on. quarkus-version.sh gives these arguments
+         for a Quarkus line or version, and continuous-testing.sh runs the same tests under mvn quarkus:test. The CI also
+         activates the testcontainers profile, whose scenarios need Docker -->
+    <artifactId>quick-perf-quarkus-sql-test</artifactId>
+
+    <properties>
+        <maven.compiler.parameters>true</maven.compiler.parameters>
+        <!-- Quarkus 4 is Java 21 bytecode -->
+        <dependencies.max.jdk.version>21</dependencies.max.jdk.version>
+        <!-- The Quarkus REST artifact: quarkus-resteasy-reactive up to Quarkus 3.8, quarkus-rest from 3.9 on -->
+        <quarkus.rest.artifact>quarkus-resteasy-reactive</quarkus.rest.artifact>
+        <!-- The Quarkus JUnit artifact, the QuickPerf JUnit extension and the test sources of the JUnit generation of
+             the Quarkus line: JUnit 5 by default, JUnit 6 with the quarkus-junit6 profile. Properties and not a profile
+             active by default, which the activation of another profile of this POM, testcontainers for example, would
+             deactivate -->
+        <quarkus.junit.artifact>quarkus-junit5</quarkus.junit.artifact>
+        <quickperf.junit.artifact>quick-perf-junit5</quickperf.junit.artifact>
+        <junit.generation.test.sources>src/test/junit5/java</junit.generation.test.sources>
+        <!-- The JVM options of the JVM of the application under mvn quarkus:test (continuous-testing.sh). Quarkus runs
+             it with -XX:TieredStopAtLevel=1, which reduces the default code cache to 48 MB. With Quarkus 3.40, the
+             scenarios use up to 52 MB of code cache, 58 MB with the testcontainers profile: once the cache is full, the
+             JVM can stop the tests with "CodeCache is full" and "Out of space in CodeCache for adapters" -->
+        <jvm.args>-XX:ReservedCodeCacheSize=128m</jvm.args>
+        <maven.install.skip>true</maven.install.skip>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <gpg.skip>true</gpg.skip>
+        <skipPublishing>true</skipPublishing>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.quarkus.platform</groupId>
+                <artifactId>quarkus-bom</artifactId>
+                <version>${quarkus.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>${quarkus.rest.artifact}</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-orm</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jdbc-h2</artifactId>
+        </dependency>
+        <!-- Other ways to access the database: Hibernate ORM with Panache, and Flyway at startup (dataaccess package) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-orm-panache</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.quickperf</groupId>
+            <artifactId>quick-perf-sql-quarkus</artifactId>
+            <version>1.2.1-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Only for the build order: Quarkus uses this module to run the tests, and mvnd, which builds modules in
+             parallel, could start the tests before this module is built -->
+        <dependency>
+            <groupId>org.quickperf</groupId>
+            <artifactId>quick-perf-sql-quarkus-deployment</artifactId>
+            <version>1.2.1-SNAPSHOT</version>
+            <type>pom</type>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- Executes the scenarios with a nested JUnit launcher -->
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>${quarkus.junit.artifact}</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.quickperf</groupId>
+            <artifactId>${quickperf.junit.artifact}</artifactId>
+            <version>1.2.1-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The other QuickPerf annotation libraries: ParentFirstArtifactsTest checks that every QuickPerf annotation
+             library is a parent-first artifact of quick-perf-sql-quarkus, and with quick-perf-junit6, the scenarios of
+             the jvm package check that a @QuarkusTest test with a JVM annotation fails before it runs -->
+        <dependency>
+            <groupId>org.quickperf</groupId>
+            <artifactId>quick-perf-jvm-annotations</artifactId>
+            <version>1.2.1-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.quickperf</groupId>
+            <artifactId>quick-perf-jfr-annotations</artifactId>
+            <version>1.2.1-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <profile>
+            <!-- JUnit 5: Quarkus 3.30 and before. The default -->
+            <id>quarkus-junit5</id>
+        </profile>
+        <profile>
+            <!-- JUnit 6: Quarkus 3.31 and later, quarkus-junit5 being renamed quarkus-junit -->
+            <id>quarkus-junit6</id>
+            <properties>
+                <quarkus.junit.artifact>quarkus-junit</quarkus.junit.artifact>
+                <quickperf.junit.artifact>quick-perf-junit6</quickperf.junit.artifact>
+                <junit.generation.test.sources>src/test/junit6/java</junit.generation.test.sources>
+            </properties>
+        </profile>
+        <profile>
+            <!-- mvnd, which builds the project in the CI, contains a component without the JLine class it needs, and the
+                 Maven plugin of Quarkus 3.8 fails on it. BeanBag 1.5.2, the version of Quarkus 3.15, ignores such a
+                 component. Only for the default Quarkus version: the CI tests the versions given by -Dquarkus.version with
+                 mvn. To remove when the default version is 3.15 or later -->
+            <id>quarkus-3.8-with-mvnd</id>
+            <activation>
+                <property>
+                    <name>!quarkus.version</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>io.quarkus.platform</groupId>
+                        <artifactId>quarkus-maven-plugin</artifactId>
+                        <dependencies>
+                            <dependency>
+                                <groupId>io.smallrye.beanbag</groupId>
+                                <artifactId>smallrye-beanbag-maven</artifactId>
+                                <version>1.5.2</version>
+                            </dependency>
+                        </dependencies>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <!-- The scenarios that need Docker, in src/test/testcontainers/java: Quarkus Dev Services start a PostgreSQL
+                 container with Testcontainers. From Quarkus 3.31 on: -P quarkus-junit6,testcontainers -->
+            <id>testcontainers</id>
+            <properties>
+                <!-- The Docker API version of docker-java, the Docker client of Testcontainers. By default,
+                     Testcontainers before 1.21.4 (Quarkus 3.8 to 3.20) uses version 1.32, which Docker Engine 29 and
+                     later refuse -->
+                <docker.api.version>1.44</docker.api.version>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>io.quarkus</groupId>
+                    <artifactId>quarkus-jdbc-postgresql</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>io.quarkus</groupId>
+                    <artifactId>quarkus-reactive-pg-client</artifactId>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>add-testcontainers-test-sources</id>
+                                <goals>
+                                    <goal>add-test-source</goal>
+                                </goals>
+                                <configuration>
+                                    <sources>
+                                        <source>src/test/testcontainers/java</source>
+                                    </sources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <api.version>${docker.api.version}</api.version>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <!-- For continuous testing (mvn quarkus:test) -->
+                        <groupId>io.quarkus.platform</groupId>
+                        <artifactId>quarkus-maven-plugin</artifactId>
+                        <configuration>
+                            <systemProperties>
+                                <api.version>${docker.api.version}</api.version>
+                            </systemProperties>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>io.quarkus.platform</groupId>
+                <artifactId>quarkus-maven-plugin</artifactId>
+                <version>${quarkus.version}</version>
+                <extensions>true</extensions>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build</goal>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Executes the *IT classes, after the packaging of the application by the build goal: the scenarios
+                 annotated with @QuarkusIntegrationTest, which test the packaged application -->
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <systemPropertyVariables>
+                        <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+                        <maven.home>${maven.home}</maven.home>
+                        <!-- Continuous testing does not execute the @QuarkusIntegrationTest classes: their results are
+                             not in the file that continuous-testing.sh compares with (see QuarkusScenarios) -->
+                        <quarkus-scenarios.result-file>target/quarkus-integration-test-scenarios.txt</quarkus-scenarios.result-file>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!-- The tests specific to the QuickPerf JUnit extension of the profile, in src/test/junit5/java or
+                     src/test/junit6/java -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.2</version>
+                <executions>
+                    <execution>
+                        <id>add-junit-generation-test-sources</id>
+                        <goals>
+                            <goal>add-test-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${junit.generation.test.sources}</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>${maven-jar-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>default-jar</id>
+                        <phase>none</phase>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

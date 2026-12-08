@@ -47,6 +47,13 @@
             <artifactId>jsoup</artifactId>
             <version>1.11.1</version>
         </dependency>
+        <!-- JvmAnnotationConfigsWithoutThirdPartyLibrariesTest also loads the configurations of the JVM annotations -->
+        <dependency>
+            <groupId>org.quickperf</groupId>
+            <artifactId>quick-perf-jvm-annotations</artifactId>
+            <version>1.2.1-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>

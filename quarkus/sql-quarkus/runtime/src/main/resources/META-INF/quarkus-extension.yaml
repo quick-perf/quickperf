@@ -1,0 +1,13 @@
+name: "QuickPerf SQL"
+description: "Applies the QuickPerf SQL annotations, such as @ExpectSelect, to the tests annotated with @QuarkusTest"
+metadata:
+  keywords:
+    - "quickperf"
+    - "sql"
+    - "jdbc"
+    - "test"
+    - "performance"
+  guide: "https://github.com/quick-perf/doc/wiki/Quarkus"
+  categories:
+    - "data"
+  status: "preview"

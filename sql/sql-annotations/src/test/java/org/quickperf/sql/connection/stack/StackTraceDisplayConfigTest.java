@@ -5,6 +5,7 @@
 package org.quickperf.sql.connection.stack;
 
 import org.junit.Test;
+import org.quickperf.sql.framework.quickperf.QuickPerfSqlQuarkus;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -162,6 +163,74 @@ public class StackTraceDisplayConfigTest {
 
         // THEN
         assertThat(formattedStackTrace).containsExactly(REPOSITORY_ELEMENT, SERVICE_ELEMENT, TEST_METHOD_ELEMENT);
+
+    }
+
+    private static final StackTraceElement AGROAL_POOL_ELEMENT
+            = new StackTraceElement("io.agroal.pool.DataSource", "getConnection", "DataSource.java", 89);
+
+    // Simplified Java 8 stack trace of the getConnection() event of a connection of the Agroal pool, proxied by the
+    // QuickPerf extension of Quarkus when the pool hands it over
+    private static final StackTraceElement[] PROXIED_POOL_CONNECTION_STACK_TRACE = {
+            new StackTraceElement("java.lang.Thread", "getStackTrace", "Thread.java", 1559),
+            new StackTraceElement("org.quickperf.sql.connection.ConnectionProfiler", "findCurrentStackTrace", "ConnectionProfiler.java", 72),
+            new StackTraceElement("org.quickperf.sql.connection.ConnectionProfiler", "printStackTrace", "ConnectionProfiler.java", 64),
+            new StackTraceElement("org.quickperf.sql.connection.ConnectionProfiler", "profile", "ConnectionProfiler.java", 51),
+            new StackTraceElement("org.quickperf.sql.connection.ConnectionEventsProfiler", "theDatasourceGetsTheConnection", "ConnectionEventsProfiler.java", 51),
+            new StackTraceElement("org.quickperf.sql.connection.QuickPerfDatabaseConnection", "theDatasourceGetsTheConnection", "QuickPerfDatabaseConnection.java", 40),
+            new StackTraceElement("org.quickperf.sql.config.library.QuickPerfProxyDataSource", "proxy", "QuickPerfProxyDataSource.java", 72),
+            new StackTraceElement("org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder", "proxyConnection", "QuickPerfSqlDataSourceBuilder.java", 66),
+            new StackTraceElement(QuickPerfSqlQuarkus.CONNECTION_PROXYING_CLASS, "proxy", "QuickPerfConnections.java", 31),
+            AGROAL_POOL_ELEMENT,
+            REPOSITORY_ELEMENT,
+            SERVICE_ELEMENT,
+            TEST_METHOD_ELEMENT,
+            new StackTraceElement("sun.reflect.NativeMethodAccessorImpl", "invoke0", null, -2),
+            new StackTraceElement("java.lang.reflect.Method", "invoke", "Method.java", 498),
+            new StackTraceElement("org.junit.platform.commons.util.ReflectionUtils", "invokeMethod", "ReflectionUtils.java", 686),
+            new StackTraceElement("org.quickperf.junit5.QuickPerfTestExtension", "interceptTestMethod", "QuickPerfTestExtension.java", 141),
+            new StackTraceElement("org.junit.platform.launcher.core.DefaultLauncher", "execute", "DefaultLauncher.java", 248)
+    };
+
+    @Test public void
+    should_not_display_the_quickperf_elements_proxying_a_connection_of_a_pool() {
+
+        // GIVEN
+        StackTraceDisplayConfig stackTraceDisplayConfig = buildConfigFilteringStackTrace(StackTrace.StackDepth.ALL);
+
+        // WHEN
+        StackTraceElement[] formattedStackTrace = stackTraceDisplayConfig.format(PROXIED_POOL_CONNECTION_STACK_TRACE);
+
+        // THEN
+        assertThat(formattedStackTrace).containsExactly(AGROAL_POOL_ELEMENT, REPOSITORY_ELEMENT, SERVICE_ELEMENT, TEST_METHOD_ELEMENT);
+
+    }
+
+    private static final StackTraceElement TEST_METHOD_ELEMENT_IN_THE_QUARKUS_EXTENSION_PACKAGE
+            = new StackTraceElement(QuickPerfSqlQuarkus.CONNECTION_PROXYING_CLASS + "Test", "should_profile_the_connection", "QuickPerfConnectionsTest.java", 42);
+
+    // Simplified Java 8 stack trace of Connection.prepareStatement(String) called by a test method of the package of the
+    // QuickPerf extension of Quarkus, whose class name begins with the name of the class proxying the connections
+    private static final StackTraceElement[] QUARKUS_EXTENSION_TEST_STACK_TRACE = concat(QUICKPERF_ELEMENTS, new StackTraceElement[] {
+            TEST_METHOD_ELEMENT_IN_THE_QUARKUS_EXTENSION_PACKAGE,
+            new StackTraceElement("sun.reflect.NativeMethodAccessorImpl", "invoke0", null, -2),
+            new StackTraceElement("java.lang.reflect.Method", "invoke", "Method.java", 498),
+            new StackTraceElement("org.junit.platform.commons.util.ReflectionUtils", "invokeMethod", "ReflectionUtils.java", 686),
+            new StackTraceElement("org.quickperf.junit5.QuickPerfTestExtension", "interceptTestMethod", "QuickPerfTestExtension.java", 141),
+            new StackTraceElement("org.junit.platform.launcher.core.DefaultLauncher", "execute", "DefaultLauncher.java", 248)
+    });
+
+    @Test public void
+    should_display_the_elements_of_another_class_of_the_quarkus_extension_package() {
+
+        // GIVEN
+        StackTraceDisplayConfig stackTraceDisplayConfig = buildConfigFilteringStackTrace(StackTrace.StackDepth.ALL);
+
+        // WHEN
+        StackTraceElement[] formattedStackTrace = stackTraceDisplayConfig.format(QUARKUS_EXTENSION_TEST_STACK_TRACE);
+
+        // THEN
+        assertThat(formattedStackTrace).containsExactly(TEST_METHOD_ELEMENT_IN_THE_QUARKUS_EXTENSION_PACKAGE);
 
     }
 

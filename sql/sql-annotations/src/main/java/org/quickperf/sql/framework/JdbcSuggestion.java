@@ -25,15 +25,24 @@ public enum JdbcSuggestion implements QuickPerfSuggestion {
             if(SystemProperties.SIMPLIFIED_SQL_DISPLAY.evaluate()) {
                 return "";
             }
-            if (  ClassPath.INSTANCE.containsSpringDataJpa()
-               && ClassPath.INSTANCE.containsSpringBoot() ) {
-                return SpringDataJpaSpringBootSuggestion.BATCHING.getMessage();
-            }
-            if (ClassPath.INSTANCE.containsHibernate()) {
-                return HibernateSuggestion.BATCHING.getMessage();
-            }
-            return "";
+            return batchingSuggestionFor(ClassPath.INSTANCE);
         }
+    };
+
+    // Quarkus first: the Spring Data JPA extension of Quarkus brings quarkus-spring-data-jpa-api and
+    // quarkus-spring-boot-orm-api, whose names match the Spring Data JPA and Spring Boot checks
+    static String batchingSuggestionFor(ClassPath classPath) {
+        if (classPath.containsQuarkusCore() && classPath.containsHibernate()) {
+            return QuarkusSuggestion.BATCHING.getMessage();
+        }
+        if (  classPath.containsSpringDataJpa()
+           && classPath.containsSpringBoot() ) {
+            return SpringDataJpaSpringBootSuggestion.BATCHING.getMessage();
+        }
+        if (classPath.containsHibernate()) {
+            return HibernateSuggestion.BATCHING.getMessage();
+        }
+        return "";
     }
 
 }

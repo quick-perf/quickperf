@@ -4,8 +4,10 @@
  */
 package org.quickperf.junit6.jvm;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,9 +37,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 // quick-perf-junit6 executes the tests in the test JVM: it applies none of the annotations needing a specific JVM. On
-// the test method or its class, such an annotation fails the test before anything is executed or built.
+// the test method or its class, such an annotation fails the test before its test method is executed, and before
+// anything is built. The test fails after the beforeEach callbacks and the @BeforeEach methods, and its @AfterEach
+// methods are executed: see QuickPerfTestExtension.beforeTestExecution and QuickPerfTestExtension.afterEach.
 class JvmAnnotationsJUnit6Test {
 
     private static final String EXTENSION_CONFIGURATION_EXCEPTION =
@@ -58,10 +63,12 @@ class JvmAnnotationsJUnit6Test {
     // -Dtest makes both Surefire executions of this module execute both classes. The tests check that no other appears.
     private static final List<Path> WORKING_FOLDERS_BEFORE_THE_TESTS = quickPerfWorkingFolders();
 
-    // Counts the executions of the @BeforeEach and test methods of each fixture class
+    // Counts the executions of the @BeforeEach, @AfterEach and test methods of each fixture class
     static class CountingExecutions {
 
         private static final Map<Class<?>, AtomicInteger> BEFORE_EACH_EXECUTIONS = new ConcurrentHashMap<>();
+
+        private static final Map<Class<?>, AtomicInteger> AFTER_EACH_EXECUTIONS = new ConcurrentHashMap<>();
 
         private static final Map<Class<?>, AtomicInteger> TEST_METHOD_EXECUTIONS = new ConcurrentHashMap<>();
 
@@ -70,12 +77,21 @@ class JvmAnnotationsJUnit6Test {
             executionsOf(BEFORE_EACH_EXECUTIONS, getClass()).incrementAndGet();
         }
 
+        @AfterEach
+        void count_the_after_each_execution() {
+            executionsOf(AFTER_EACH_EXECUTIONS, getClass()).incrementAndGet();
+        }
+
         void countTheTestMethodExecution() {
             executionsOf(TEST_METHOD_EXECUTIONS, getClass()).incrementAndGet();
         }
 
         static int beforeEachExecutionsOf(Class<?> testClass) {
             return executionsOf(BEFORE_EACH_EXECUTIONS, testClass).get();
+        }
+
+        static int afterEachExecutionsOf(Class<?> testClass) {
+            return executionsOf(AFTER_EACH_EXECUTIONS, testClass).get();
         }
 
         static int testMethodExecutionsOf(Class<?> testClass) {
@@ -182,7 +198,7 @@ class JvmAnnotationsJUnit6Test {
         assertThat(result.getNumberOfFailures()).isEqualTo(2);
         assertThat(result.getErrorReport()).contains(EXTENSION_CONFIGURATION_EXCEPTION)
                                            .contains("@HeapSize needs QuickPerf to start a dedicated JVM");
-        assertThatNothingWasExecutedOrCreated(HeapSizeOnTheTestClass.class);
+        assertThatNoTestMethodWasExecutedAndNothingCreated(HeapSizeOnTheTestClass.class, 2);
 
     }
 
@@ -213,7 +229,7 @@ class JvmAnnotationsJUnit6Test {
                                            .contains("need QuickPerf to start a dedicated JVM")
                                            .contains("it cannot apply them")
                                            .contains("Remove them");
-        assertThatNothingWasExecutedOrCreated(TwoAnnotationsNeedingASpecificJvm.class);
+        assertThatNoTestMethodWasExecutedAndNothingCreated(TwoAnnotationsNeedingASpecificJvm.class, 1);
 
     }
 
@@ -239,7 +255,32 @@ class JvmAnnotationsJUnit6Test {
         assertThat(result.getNumberOfFailures()).isOne();
         assertThat(result.getErrorReport()).contains("@HeapSize needs QuickPerf to start a dedicated JVM")
                                            .doesNotContain("select statement");
-        assertThatNothingWasExecutedOrCreated(JvmAnnotationWithASqlAnnotation.class);
+        assertThatNoTestMethodWasExecutedAndNothingCreated(JvmAnnotationWithASqlAnnotation.class, 1);
+
+    }
+
+    @QuickPerfTest
+    static class RepeatedTestWithAJvmAnnotation extends CountingExecutions {
+
+        @HeapSize(value = 20, unit = AllocationUnit.MEGA_BYTE)
+        @RepeatedTest(2)
+        void a_repeated_test() {
+            countTheTestMethodExecution();
+        }
+
+    }
+
+    @Test
+    void should_fail_each_invocation_of_a_test_template_with_an_annotation_needing_a_specific_jvm() {
+
+        // WHEN
+        JUnit5TestsResult result = JUnit5Tests.createInstance(RepeatedTestWithAJvmAnnotation.class).run();
+
+        // THEN
+        assertThat(result.getNumberOfFailures()).isEqualTo(2);
+        assertThat(result.getErrorReport()).contains(EXTENSION_CONFIGURATION_EXCEPTION)
+                                           .contains("@HeapSize needs QuickPerf to start a dedicated JVM");
+        assertThatNoTestMethodWasExecutedAndNothingCreated(RepeatedTestWithAJvmAnnotation.class, 2);
 
     }
 
@@ -268,7 +309,7 @@ class JvmAnnotationsJUnit6Test {
         assertThat(result.getNumberOfFailures()).as("failures of the test factory").isOne();
         assertThat(result.getNumberOfStartedTests()).as("started dynamic tests").isZero();
         assertThat(result.getErrorReport()).contains("@HeapSize needs QuickPerf to start a dedicated JVM");
-        assertThatNothingWasExecutedOrCreated(TestFactoryWithAJvmAnnotation.class);
+        assertThatNoTestMethodWasExecutedAndNothingCreated(TestFactoryWithAJvmAnnotation.class, 1);
 
     }
 
@@ -324,11 +365,52 @@ class JvmAnnotationsJUnit6Test {
 
     }
 
-    // The exception is thrown by a beforeEach callback: JUnit does not pass it to the exception handlers
+    // The exception is thrown by a beforeTestExecution callback: JUnit does not pass it to the exception handlers
     @Test
     void should_fail_a_test_with_an_annotation_needing_a_specific_jvm_whatever_the_exception_handlers() {
         assertThatTheTestFailsBeforeBeingExecuted(JvmAnnotationWithAHandlerSwallowingEveryException.class
                                                 , "@HeapSize needs QuickPerf to start a dedicated JVM");
+    }
+
+    // An assumption of a @BeforeEach method, for example on the availability of Docker
+    @QuickPerfTest
+    static class JvmAnnotationWithABeforeEachMethodAborting extends CountingExecutions {
+
+        @BeforeEach
+        void abort_the_test() {
+            assumeTrue(false, "a @BeforeEach method aborting the test");
+        }
+
+        @HeapSize(value = 20, unit = AllocationUnit.MEGA_BYTE)
+        @Test
+        void a_test() {
+            countTheTestMethodExecution();
+        }
+
+    }
+
+    // JUnit calls no beforeTestExecution callback after an abort in a @BeforeEach method: the afterEach callback of
+    // quick-perf-junit6 fails the test, which would otherwise be reported as skipped, wherever the assumption fails
+    @Test
+    void should_fail_a_test_with_an_annotation_needing_a_specific_jvm_whose_before_each_method_aborts() {
+
+        // GIVEN
+        Class<?> testClass = JvmAnnotationWithABeforeEachMethodAborting.class;
+
+        // WHEN
+        JUnit5TestsResult result = JUnit5Tests.createInstance(testClass).run();
+
+        // THEN
+        String errorReport = result.getErrorReport();
+        assertThat(result.getNumberOfFailures()).as(errorReport).isOne();
+        assertThat(result.getNumberOfAbortedTests()).as("aborted tests").isZero();
+        assertThat(errorReport).contains(EXTENSION_CONFIGURATION_EXCEPTION)
+                               .contains("@HeapSize needs QuickPerf to start a dedicated JVM")
+                               .contains("quick-perf-junit6")
+                               .contains("Suppressed: org.opentest4j.TestAbortedException: Assumption failed: a"
+                                       + " @BeforeEach method aborting the test");
+        assertThatNoTestMethodWasExecutedAndNothingCreated(testClass, 1);
+
     }
 
     private static void assertThatTheTestFailsBeforeBeingExecuted(Class<?> testClass, String expectedMessage) {
@@ -341,13 +423,18 @@ class JvmAnnotationsJUnit6Test {
         assertThat(result.getErrorReport()).contains(EXTENSION_CONFIGURATION_EXCEPTION)
                                            .contains(expectedMessage)
                                            .contains("quick-perf-junit6");
-        assertThatNothingWasExecutedOrCreated(testClass);
+        assertThatNoTestMethodWasExecutedAndNothingCreated(testClass, 1);
 
     }
 
-    private static void assertThatNothingWasExecutedOrCreated(Class<?> testClass) {
+    // tests: the number of test methods of the class, test factory methods and test template invocations included
+    private static void assertThatNoTestMethodWasExecutedAndNothingCreated(Class<?> testClass, int tests) {
+        // JUnit executes the @BeforeEach and @AfterEach methods of each test, before and after the beforeTestExecution
+        // callbacks
         assertThat(CountingExecutions.beforeEachExecutionsOf(testClass)).as("executions of the @BeforeEach method")
-                                                                        .isZero();
+                                                                        .isEqualTo(tests);
+        assertThat(CountingExecutions.afterEachExecutionsOf(testClass)).as("executions of the @AfterEach method")
+                                                                       .isEqualTo(tests);
         assertThat(CountingExecutions.testMethodExecutionsOf(testClass)).as("executions of the test method")
                                                                         .isZero();
         assertThat(quickPerfWorkingFolders()).as("working folders created by QuickPerf")

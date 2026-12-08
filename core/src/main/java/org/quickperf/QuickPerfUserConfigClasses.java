@@ -22,17 +22,17 @@ public class QuickPerfUserConfigClasses {
     private QuickPerfUserConfigClasses() {}
 
     public Class[] findClasses() throws ClassNotFoundException, IOException {
+        ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
         List<Class> allClasses = new ArrayList<>();
-        for (File directory : findDirectoriesForPackage()) {
+        for (File directory : findDirectoriesForPackage(contextClassLoader)) {
 
-            List<Class> classesInDirectory = findClasses(directory);
+            List<Class> classesInDirectory = findClasses(directory, contextClassLoader);
             allClasses.addAll(classesInDirectory);
         }
         return allClasses.toArray(new Class[allClasses.size()]);
     }
 
-    private List<File> findDirectoriesForPackage() throws IOException {
-        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+    private List<File> findDirectoriesForPackage(ClassLoader classLoader) throws IOException {
         String path = ORG_QUICK_PERF_PACKAGE.replace('.', '/');
         Enumeration<URL> resources = classLoader.getResources(path);
 
@@ -47,7 +47,7 @@ public class QuickPerfUserConfigClasses {
         return dirs;
     }
 
-    private List<Class> findClasses(File directory) throws ClassNotFoundException {
+    private List<Class> findClasses(File directory, ClassLoader contextClassLoader) throws ClassNotFoundException {
         if (!directory.exists()) {
             return Collections.emptyList();
         }
@@ -57,11 +57,22 @@ public class QuickPerfUserConfigClasses {
             String filename = file.getName();
             if (filename.endsWith(".class")) {
                 String fileName = filename.substring(0, filename.length() - 6);
-                Class clazz = Class.forName(ORG_QUICK_PERF_PACKAGE + '.' + fileName);
+                Class clazz = loadClass(ORG_QUICK_PERF_PACKAGE + '.' + fileName, contextClassLoader);
                 classes.add(clazz);
             }
         }
         return classes;
+    }
+
+    // The directory was found by the context class loader, which can see classes that the class loader of
+    // quick-perf-core does not: under mvn quarkus:test, QuickPerf is loaded by a parent of the class loader of
+    // the test classes.
+    private static Class loadClass(String className, ClassLoader contextClassLoader) throws ClassNotFoundException {
+        try {
+            return Class.forName(className);
+        } catch (ClassNotFoundException classNotFoundException) {
+            return Class.forName(className, true, contextClassLoader);
+        }
     }
 
 }

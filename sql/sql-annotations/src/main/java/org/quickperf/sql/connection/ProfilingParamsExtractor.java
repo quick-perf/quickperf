@@ -60,6 +60,7 @@ public class ProfilingParamsExtractor implements ExtractablePerfRecorderParamete
         }
         stackTraceFilters.add(JUnit4StackTraceFilter.INSTANCE);
         stackTraceFilters.add(JUnit5StackTraceFilter.INSTANCE);
+        stackTraceFilters.add(QuarkusTestStackTraceFilter.INSTANCE);
         stackTraceFilters.add(TestNGStackTraceFilter.INSTANCE);
         return stackTraceFilters;
     }

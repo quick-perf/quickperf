@@ -4,7 +4,6 @@
  */
 package org.quickperf.testlauncher;
 
-import org.apache.commons.io.IOUtils;
 import org.quickperf.SystemProperties;
 import org.quickperf.TestExecutionContext;
 import org.quickperf.WorkingFolder;
@@ -15,7 +14,11 @@ import org.quickperf.repository.TestIssueRepository;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.StringWriter;
+import java.io.Writer;
 import java.lang.reflect.Method;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -102,6 +105,15 @@ public class NewJvmTestLauncher {
                 + File.separator + "java";
     }
 
+    private static void copy(InputStream inputStream, Writer writer) throws IOException {
+        Reader reader = new InputStreamReader(inputStream, Charset.defaultCharset());
+        char[] buffer = new char[4096];
+        int read;
+        while ((read = reader.read(buffer)) != -1) {
+            writer.write(buffer, 0, read);
+        }
+    }
+
     private JvmIssue execute(List<String> cmd) {
 
         try {
@@ -113,8 +125,7 @@ public class NewJvmTestLauncher {
             Thread outDrainer = new Thread(new Runnable() {
                 public void run() {
                     try {
-                        Charset defaultCharset = Charset.defaultCharset();
-                        IOUtils.copy(process.getInputStream(), messageWriter, defaultCharset);
+                        copy(process.getInputStream(), messageWriter);
                     } catch (IOException e) {
                     }
                 }
@@ -123,8 +134,7 @@ public class NewJvmTestLauncher {
             Thread errorDrainer = new Thread(new Runnable() {
                 public void run() {
                     try {
-                        Charset defaultCharset = Charset.defaultCharset();
-                        IOUtils.copy(process.getErrorStream(), errorWriter, defaultCharset);
+                        copy(process.getErrorStream(), errorWriter);
                     } catch (IOException e) {
                     }
                 }
