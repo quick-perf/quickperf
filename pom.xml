@@ -48,6 +48,7 @@
         <h2.version>1.4.198</h2.version>
         <commons-dbcp.version>1.4</commons-dbcp.version>
         <maven-jar-plugin.version>3.2.0</maven-jar-plugin.version>
+        <maven-resources-plugin.version>3.4.0</maven-resources-plugin.version>
         <maven-surefire-plugin.version>2.22.2</maven-surefire-plugin.version>
         <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
         <logback-classic.version>1.1.0</logback-classic.version>
@@ -77,6 +78,11 @@
                     <configuration>
                         <skipIfEmpty>${jar.skipIfEmpty}</skipIfEmpty>
                     </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-resources-plugin</artifactId>
+                    <version>${maven-resources-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>se.ayoy.maven-plugins</groupId>
@@ -204,6 +210,54 @@
 
     <profiles>
         <profile>
+            <!-- Ships LICENSE.txt in the jar, the sources jar and the Javadoc jar of the modules that have a src/main
+                 folder. The modules without one keep building no jar (jar.skipIfEmpty) -->
+            <id>license-in-jars</id>
+            <activation>
+                <file>
+                    <exists>${basedir}/src/main</exists>
+                </file>
+            </activation>
+            <build>
+                <resources>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                    </resource>
+                    <!-- maven-javadoc-plugin also adds the resource folders with this name to the Javadoc jar -->
+                    <resource>
+                        <directory>${project.build.directory}/maven-shared-archive-resources</directory>
+                    </resource>
+                </resources>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>copy-license</id>
+                                <phase>generate-resources</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.directory}/maven-shared-archive-resources/META-INF</outputDirectory>
+                                    <resources>
+                                        <!-- The mvn and mvnw launchers set maven.multiModuleProjectDirectory to the
+                                             folder of the .mvn directory: the root of the repository -->
+                                        <resource>
+                                            <directory>${maven.multiModuleProjectDirectory}</directory>
+                                            <includes>
+                                                <include>LICENSE.txt</include>
+                                            </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
             <id>release</id>
             <build>
                 <plugins>
@@ -226,6 +280,24 @@
                                             <version>[17,20)</version>
                                             <message>Release QuickPerf on JDK 17, 18 or 19</message>
                                         </requireJavaVersion>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <!-- Without it, the jars would silently miss the LICENSE.txt file of the
+                                     license-in-jars profile -->
+                                <id>enforce-release-license</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireFilesExist>
+                                            <files>
+                                                <file>${maven.multiModuleProjectDirectory}/LICENSE.txt</file>
+                                            </files>
+                                            <message>LICENSE.txt not found in maven.multiModuleProjectDirectory: release QuickPerf with the mvn or mvnw launcher</message>
+                                        </requireFilesExist>
                                     </rules>
                                 </configuration>
                             </execution>
