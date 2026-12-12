@@ -33,7 +33,12 @@ Please rebase your PR on master (no merge). We prefer integrating PR by squashin
 
 Need some help with Git or Github? Don't worry, you can read [this blog spot](https://www.mgasch.com/2021/05/git-basics/) or watch [these videos](https://egghead.io/courses/how-to-contribute-to-an-open-source-project-on-github).
 
-Please add a license header on each new file: ```mvn license:format```
+New files get a two-line license header:
+```
+SPDX-License-Identifier: Apache-2.0
+Copyright 2019-present the original author or authors.
+```
+Run ```mvn license:format``` to add it. It covers the files under `src` (except `META-INF`), the `pom.xml` file of each module and `licenses/*.xml`: the build fails if one of them misses the header.
 
 ## Build QuickPerf
 
@@ -111,3 +116,5 @@ Project License: [Apache License Version 2.0](https://www.apache.org/licenses/LI
 - You will only Submit Contributions where You have authored 100% of the content.
 - You will only Submit Contributions to which You have the necessary rights. This means that if You are employed You have received the necessary permissions from Your employer to make the Contributions.
 - Whatever content You Contribute will be provided under the Project License(s).
+
+All contributions to QuickPerf are licensed under the [Apache License, Version 2.0](LICENSE.txt), unless a file or directory states otherwise.
