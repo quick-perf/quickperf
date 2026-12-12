@@ -162,6 +162,8 @@
                             <header>update-licence-header.txt</header>
                             <includes>
                                 <include>src/**</include>
+                                <include>pom.xml</include>
+                                <include>licenses/*.xml</include>
                             </includes>
                             <excludes>
                                 <exclude>src/test/resources/junit-platform.properties</exclude>
@@ -169,10 +171,6 @@
                             </excludes>
                         </licenseSet>
                     </licenseSets>
-                    <properties>
-                        <project>${project.name}</project>
-                        <year>${project.inceptionYear}</year>
-                    </properties>
                 </configuration>
                 <executions>
                     <execution>
