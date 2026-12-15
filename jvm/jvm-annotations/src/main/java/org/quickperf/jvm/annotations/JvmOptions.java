@@ -20,7 +20,6 @@ import java.lang.annotation.Target;
  *          <code>...</code>
  *      }
  * </pre>
- * <p>
  *
  * @see <a href="https://chriswhocodes.com/vm-options-explorer.html">This</a> tool developed by Chris Newland can be
  * used to explore the available JVM options.
