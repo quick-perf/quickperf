@@ -8,7 +8,6 @@ Thank you for your interest in contributing to QuickPerf! <br>
 [Build QuickPerf](#Build-QuickPerf) <br><br>
 [Test several JDK with Docker](#Test-several-JDK-with-Docker) <br><br>
 [Technical resources](#Technical-resources) <br><br>
-[Paris Hackergarten](#Paris-Hackergarten)<br><br>
 [Legal stuff](#Legal-stuff)
 
 ## Code of conduct
@@ -107,9 +106,6 @@ _Notice: Maven images are packaged only with openjdk not oraclejdk._
 * [How to Contribute to an Open Source Project on GitHub](https://egghead.io/courses/how-to-contribute-to-an-open-source-project-on-github)
 * [Create an annotation](https://github.com/quick-perf/doc/wiki/Create-an-annotation)
 * Debug annotations with [@DebugQuickPerf](https://github.com/quick-perf/doc/wiki/Core-annotations#DebugQuickPerf)
-
-## Paris Hackergarten
-You live in Paris? Jean Bisutti, a QuickPerf contributor, regularly attends [Paris Hackergarten](https://www.meetup.com/fr-FR/Paris-Hackergarten/). He can help you to contribute to QuickPerf during this event.
 
 ## Legal stuff
 Project License: [Apache License Version 2.0](https://www.apache.org/licenses/LICENSE-2.0)
