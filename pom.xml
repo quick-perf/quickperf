@@ -207,7 +207,7 @@
     <profiles>
         <profile>
             <!-- Ships LICENSE.txt in the jar, the sources jar and the Javadoc jar of the modules that have a src/main
-                 folder. The modules without one keep building no jar (jar.skipIfEmpty) -->
+                 folder. The modules without one build no jar, or an empty one in a release (jar.skipIfEmpty) -->
             <id>license-in-jars</id>
             <activation>
                 <file>
@@ -255,6 +255,12 @@
         </profile>
         <profile>
             <id>release</id>
+            <properties>
+                <!-- central-publishing-maven-plugin fails on a module that builds no artifact, even with
+                     skipPublishing: the test modules without main classes build an empty jar, which they do not
+                     publish -->
+                <jar.skipIfEmpty>false</jar.skipIfEmpty>
+            </properties>
             <build>
                 <plugins>
                     <plugin>
@@ -370,11 +376,18 @@
                         </configuration>
                     </plugin>
                     <plugin>
+                        <!-- As an extension, replaces maven-deploy-plugin in every module. It deploys a snapshot
+                             version to the snapshotRepository below, and uploads a release to the Central Portal as
+                             one bundle, which the Portal publishes once validated. The test modules set
+                             skipPublishing -->
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>
-                        <version>0.10.0</version>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>

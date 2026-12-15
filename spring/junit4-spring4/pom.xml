@@ -15,6 +15,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>quick-perf-junit4-spring4</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
     <version>1.1.1-SNAPSHOT</version>
 
     <properties>

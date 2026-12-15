@@ -18,7 +18,6 @@
     <artifactId>quick-perf-postgresql-test</artifactId>
 
     <properties>
-        <jar.skipIfEmpty>true</jar.skipIfEmpty>
         <maven.install.skip>true</maven.install.skip>
     </properties>
 
