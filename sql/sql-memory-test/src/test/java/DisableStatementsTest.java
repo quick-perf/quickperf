@@ -8,7 +8,9 @@ import org.junit.runner.RunWith;
 import org.quickperf.junit4.QuickPerfJUnitRunner;
 import org.quickperf.jvm.allocation.AllocationUnit;
 import org.quickperf.jvm.annotations.HeapSize;
-import org.quickperf.sql.annotation.DisableStatements;
+// On-demand import: with source 8, javac warns on the single-type import of a deprecated annotation, even with
+// @SuppressWarnings("deprecation")
+import org.quickperf.sql.annotation.*;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

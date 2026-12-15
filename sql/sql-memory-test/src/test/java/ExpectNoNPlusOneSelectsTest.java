@@ -7,10 +7,9 @@ import org.junit.experimental.results.PrintableResult;
 import org.junit.runner.RunWith;
 import org.quickperf.junit4.QuickPerfJUnitRunner;
 import org.quickperf.sql.Book;
-import org.quickperf.sql.annotation.AllowNPlusOneSelects;
-import org.quickperf.sql.annotation.DisableSameSelectTypesWithDifferentParamValues;
-import org.quickperf.sql.annotation.EnableSameSelectTypesWithDifferentParamValues;
-import org.quickperf.sql.annotation.ExpectNoNPlusOneSelects;
+// On-demand import: with source 8, javac warns on the single-type import of a deprecated annotation, even with
+// @SuppressWarnings("deprecation")
+import org.quickperf.sql.annotation.*;
 
 import javax.persistence.EntityManager;
 import javax.persistence.Query;
