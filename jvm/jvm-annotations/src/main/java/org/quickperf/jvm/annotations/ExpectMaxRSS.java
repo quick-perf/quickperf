@@ -40,11 +40,15 @@ public @interface ExpectMaxRSS {
 
     /**
      * Allocation value.
+     *
+     * @return the maximum RSS value
      */
     double value();
 
     /**
      * Allocation unit.
+     *
+     * @return the allocation unit of the maximum RSS value
      */
     AllocationUnit unit();
 }

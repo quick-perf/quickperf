@@ -51,6 +51,8 @@ public @interface ExpectNoJvmIssue {
 
     /**
      * Score value.
+     *
+     * @return the score that each JMC rule is expected to stay below
      */
     int score() default 60;
 

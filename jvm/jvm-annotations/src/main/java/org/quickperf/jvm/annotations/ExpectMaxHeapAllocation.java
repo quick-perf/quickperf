@@ -36,11 +36,15 @@ public @interface ExpectMaxHeapAllocation {
 
     /**
      * Allocation value.
+     *
+     * @return the maximum heap allocation value
      */
     double value();
 
     /**
      * Allocation unit.
+     *
+     * @return the allocation unit of the maximum heap allocation value
      */
     AllocationUnit unit();
 

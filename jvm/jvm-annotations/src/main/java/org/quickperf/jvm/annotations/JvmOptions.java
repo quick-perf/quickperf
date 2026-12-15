@@ -30,6 +30,8 @@ public @interface JvmOptions {
 
     /**
      * JVM arguments.
+     *
+     * @return the JVM arguments
      */
     String value() default "";
 
