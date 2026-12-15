@@ -49,6 +49,8 @@
         <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
         <logback-classic.version>1.1.0</logback-classic.version>
         <jcl-over-slf4j.version>1.7.25</jcl-over-slf4j.version>
+        <!-- A module sets either javadoc-subpackages or javadoc-sourceFileIncludes: maven-javadoc-plugin ignores
+             sourceFileIncludes when subpackages is set, and warns -->
         <javadoc-subpackages />
         <javadoc-sourceFileIncludes>**\/\*.java</javadoc-sourceFileIncludes>
         <project.build.outputTimestamp>2021-09-28T18:56:09Z</project.build.outputTimestamp>
