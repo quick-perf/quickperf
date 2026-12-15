@@ -340,6 +340,10 @@
                         </executions>
                         <configuration>
                             <failOnError>true</failOnError>
+                            <!-- The plugin logs each line that javadoc writes to the error stream as a warning, the
+                                 progress messages included ("Generating ...", "Building index ..."): keep only the
+                                 warnings and the errors of javadoc -->
+                            <quiet>true</quiet>
                             <!-- The class Javadoc of the annotations starts with an <h3> heading, which the
                                  accessibility checks of JDK 13 and later reject -->
                             <doclint>all,-accessibility</doclint>
