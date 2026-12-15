@@ -29,6 +29,8 @@ public @interface ExpectMaxSelect {
     /**
      * Specifies a <code>value</code> (integer) to cause test method to fail if the number of select
      * statements is greater. Note that if left empty, the assumed value will be zero.
+     *
+     * @return the maximum number of select statements
      */
     int value() default 0;
 

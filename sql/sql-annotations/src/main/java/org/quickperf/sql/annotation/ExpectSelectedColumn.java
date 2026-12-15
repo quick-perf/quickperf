@@ -31,6 +31,8 @@ public @interface ExpectSelectedColumn {
     /**
      * Specifies a <code>value</code> (integer) to cause test method to fail if the number of selected
      * columns is not equal. Note that if left empty, the assumed value will be one.
+     *
+     * @return the expected number of selected columns
      */
     int value() default 1;
 

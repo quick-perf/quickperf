@@ -29,6 +29,8 @@ public @interface ExpectUpdate {
     /**
      * Specifies a <code>value</code> (integer) to cause test method to fail if the number of update
      * statements is not equal. Note that if left empty, the assumed value will be one.
+     *
+     * @return the expected number of update statements
      */
     int value() default 1;
 

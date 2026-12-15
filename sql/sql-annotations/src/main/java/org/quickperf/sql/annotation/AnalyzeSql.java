@@ -49,6 +49,8 @@ import java.lang.annotation.Target;
 public @interface AnalyzeSql {
     /**
      * In case no argument is provided, the Sql report will be displayed in the console thanks to {@link DefaultWriterFactory}.
+     *
+     * @return the class building the writer of the SQL report
      */
     Class<? extends WriterFactory> writerFactory() default DefaultWriterFactory.class;
 

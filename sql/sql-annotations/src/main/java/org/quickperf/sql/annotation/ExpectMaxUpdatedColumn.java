@@ -29,6 +29,8 @@ public @interface ExpectMaxUpdatedColumn {
     /**
      * Specifies a <code>value</code> (integer) to cause test method to fail if the number of updated
      * columns is greater. Note that if left empty, the assumed value will be zero.
+     *
+     * @return the maximum number of updated columns
      */
     int value() default 0;
 

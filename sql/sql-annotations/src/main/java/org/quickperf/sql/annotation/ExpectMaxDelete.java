@@ -29,6 +29,8 @@ public @interface ExpectMaxDelete {
     /**
      * Specifies a <code>value</code> (integer) to cause test method to fail if the number of delete
      * statements is greater. Note that if left empty, the assumed value will be zero.
+     *
+     * @return the maximum number of delete statements
      */
     int value() default 0;
 	

@@ -45,6 +45,8 @@ public @interface ExpectJdbcBatching {
      * Specifies a <code>batchSize</code> (integer) to cause the test method to fail if the used batch size is not equal. A zero batch size means that JDBC batching is <b><u>disabled</u></b>. With no given batch size value, the
      * annotation will still check that insert, delete and update statements are processed through JDBC batches (but the
      * annotation will not check the batch size).
+     *
+     * @return the expected batch size
      */
     int batchSize() default -1;
 

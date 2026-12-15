@@ -10,14 +10,32 @@ import org.quickperf.sql.config.library.QuickPerfProxyDataSource;
 
 import javax.sql.DataSource;
 
+/**
+ * Builds a proxy of a {@link DataSource}. QuickPerf records the SQL executions and the connection events of the proxy
+ * for the SQL annotations. Use the proxy in place of the data source, for example:
+ * <pre>
+ * ProxyDataSource proxyDataSource = QuickPerfSqlDataSourceBuilder.aDataSourceBuilder().buildProxy(dataSource);
+ * </pre>
+ */
 public class QuickPerfSqlDataSourceBuilder {
 
+    /**
+     * Creates a builder of data source proxies.
+     *
+     * @return a new builder
+     */
     public static QuickPerfSqlDataSourceBuilder aDataSourceBuilder() {
         return new QuickPerfSqlDataSourceBuilder();
     }
 
     private QuickPerfSqlDataSourceBuilder() {}
 
+    /**
+     * Builds a proxy of the given data source, recording its SQL executions and its connection events for QuickPerf.
+     *
+     * @param dataSource the data source to proxy
+     * @return the proxy of the data source
+     */
     public ProxyDataSource buildProxy(DataSource dataSource) {
 
         QuickPerfProxyDataSource proxyDataSource = new QuickPerfProxyDataSource();

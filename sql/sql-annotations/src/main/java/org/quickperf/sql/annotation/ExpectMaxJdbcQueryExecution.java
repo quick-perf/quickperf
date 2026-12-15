@@ -27,6 +27,8 @@ public @interface ExpectMaxJdbcQueryExecution {
      * executions (<i>executeQuery</i>, <i>executeUpdate</i>, <i>execute</i>, <i>executeLargeUpdate</i>,
      * <i>executeBatch</i>, <i>executeLargeBatch</i>) is greater. Note that if left empty, the assumed
      * value will be zero.
+     *
+     * @return the maximum number of JDBC query executions
      */
     int value() default 0;
 
