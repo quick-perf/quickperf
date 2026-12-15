@@ -344,6 +344,11 @@
                             <show>public</show>
                             <subpackages>${javadoc-subpackages}</subpackages>
                             <sourceFileIncludes>${javadoc-sourceFileIncludes}</sourceFileIncludes>
+                            <!-- Otherwise the plugin links each module's Javadoc to the Javadoc of the modules it
+                                 depends on, at the project URL followed by /apidocs: a GitHub address that does not
+                                 exist. It looks for their package-list file, which the javadoc tool of JDK 11 and
+                                 later no longer writes, and logs "[ERROR] Error fetching link" instead -->
+                            <detectOfflineLinks>false</detectOfflineLinks>
                         </configuration>
                     </plugin>
                     <plugin>
