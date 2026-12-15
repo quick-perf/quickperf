@@ -37,12 +37,32 @@ import java.lang.annotation.Target;
 @Target({ElementType.METHOD, ElementType.TYPE})
 public @interface ExpectMaxExecutionTime {
 
+    /**
+     * Hours of the maximum execution time, added to the other elements.
+     *
+     * @return the hours of the maximum execution time
+     */
     int hours() default 0;
 
+    /**
+     * Minutes of the maximum execution time, added to the other elements.
+     *
+     * @return the minutes of the maximum execution time
+     */
     int minutes() default 0;
 
+    /**
+     * Seconds of the maximum execution time, added to the other elements.
+     *
+     * @return the seconds of the maximum execution time
+     */
     int seconds() default 0;
 
+    /**
+     * Milliseconds of the maximum execution time, added to the other elements.
+     *
+     * @return the milliseconds of the maximum execution time
+     */
     int milliSeconds() default 0;
 
 }
