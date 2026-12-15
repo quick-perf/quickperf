@@ -36,6 +36,19 @@ import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * The QuickPerf extension for JUnit 5. It executes the QuickPerf annotations of the tests, such as the core annotations
+ * and the JVM annotations. QuickPerf measures the test method only, without its {@code @BeforeEach} and
+ * {@code @AfterEach} methods. When the annotations of a test need a dedicated JVM, such as {@code @HeapSize} or
+ * {@code @MeasureHeapAllocation}, the extension executes the test method in a new JVM. The SQL annotations need
+ * {@code quick-perf-sql-annotations} and a {@code DataSource} proxied by QuickPerf.
+ * <p>
+ * Register it with {@link QuickPerfTest} on the test class. You can also register it for every test class by enabling
+ * the automatic registration of extensions, with {@code junit.jupiter.extensions.autodetection.enabled=true} in a
+ * {@code junit-platform.properties} file: {@code quick-perf-junit5} declares this extension in
+ * {@code META-INF/services/org.junit.jupiter.api.extension.Extension}. It needs JUnit 5.6 or later, and also runs on
+ * JUnit 6.
+ */
 public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCallback, AfterEachCallback
                                              , InvocationInterceptor {
 

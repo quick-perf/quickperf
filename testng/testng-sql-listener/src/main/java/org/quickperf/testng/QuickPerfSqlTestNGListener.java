@@ -23,6 +23,23 @@ import org.testng.ITestResult;
 import java.lang.reflect.Method;
 import java.util.Collection;
 
+/**
+ * TestNG listener executing the QuickPerf SQL annotations and core annotations, for example in the test classes
+ * extending the {@code AbstractTestNGSpringContextTests} of Spring, in which {@code QuickPerfTestNGListener} of
+ * {@code quick-perf-testng} executes no QuickPerf annotation. It executes the tests in the JVM running TestNG, and
+ * never in a dedicated JVM: it does not support the JVM annotations.
+ * <p>
+ * Declare it with {@code @Listeners(QuickPerfSqlTestNGListener.class)} on each test class using QuickPerf annotations,
+ * or on a superclass they share. To register it for every TestNG run instead, add a
+ * {@code META-INF/services/org.testng.ITestNGListener} file containing
+ * {@code org.quickperf.testng.QuickPerfSqlTestNGListener}. The SQL annotations also need
+ * {@code quick-perf-sql-annotations} and a {@code DataSource} proxied by QuickPerf: the QuickPerf Spring Boot SQL
+ * starters bring both.
+ * <p>
+ * It also checks each configuration method, such as a {@code @BeforeMethod} method, against the annotations of the
+ * class declaring it and the global annotations. Do not execute the tests in parallel: the listener keeps the state of
+ * one test at a time.
+ */
 public class QuickPerfSqlTestNGListener implements IInvokedMethodListener {
 
     private final QuickPerfConfigs quickPerfConfigs = QuickPerfConfigsLoader.INSTANCE.loadQuickPerfConfigs();

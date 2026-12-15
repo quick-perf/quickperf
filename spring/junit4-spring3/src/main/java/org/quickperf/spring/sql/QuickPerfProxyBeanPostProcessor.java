@@ -29,6 +29,15 @@ import java.lang.reflect.Method;
 // that type before creating the bean. With a non-static @Bean method, Spring creates the declaring
 // @Configuration class before registering the bean post-processors that handle @Autowired, @Value
 // and @PostConstruct, so these are ignored there.
+/**
+ * Spring bean post-processor that wraps each {@code DataSource} bean in a proxy recording the SQL statements, so that
+ * the QuickPerf SQL annotations can check them. It does not wrap a {@code DataSource} bean built with
+ * {@code QuickPerfSqlDataSourceBuilder}, whose SQL statements are already recorded.
+ * <p>
+ * Declare it in the test context with a static {@code @Bean} method whose declared return type is
+ * {@code QuickPerfProxyBeanPostProcessor}, or in XML with
+ * {@code <bean class="org.quickperf.spring.sql.QuickPerfProxyBeanPostProcessor"/>}.
+ */
 public class QuickPerfProxyBeanPostProcessor implements BeanPostProcessor, PriorityOrdered {
 
     @Override
