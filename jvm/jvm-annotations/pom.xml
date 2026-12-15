@@ -15,6 +15,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>quick-perf-jvm-annotations</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
 
     <properties>
         <javadoc-sourceFileIncludes>**\/\GC.java,**\/\annotations**\/\*.java,**\/\HeapDumper.java</javadoc-sourceFileIncludes>

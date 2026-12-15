@@ -15,6 +15,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>quick-perf-junit5</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
 
     <properties>
         <!-- JUnit 5.8 introduced the 3-argument interceptDynamicTest method, the only one that JUnit 6 calls. The

@@ -16,6 +16,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>quick-perf-springboot2-sql-starter</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
 
     <description>Spring Boot 2 starter that proxies the DataSource, so that the QuickPerf SQL annotations intercept the SQL statements. With Spring Boot 3 and 4, use quick-perf-sql-spring-boot-starter</description>
 

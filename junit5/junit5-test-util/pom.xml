@@ -18,6 +18,7 @@
 
     <properties>
         <maven.deploy.skip>true</maven.deploy.skip>
+        <skipPublishing>true</skipPublishing>
         <gpg.skip>true</gpg.skip>
         <allowIncompleteProjects>true</allowIncompleteProjects>
     </properties>
