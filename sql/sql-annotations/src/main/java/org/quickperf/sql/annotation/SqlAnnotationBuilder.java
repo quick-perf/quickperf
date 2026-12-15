@@ -23,6 +23,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.DisableLikeWithLeadingWildcard} annotation.
+     *
+     * @return the built annotation
      */
     public static DisableLikeWithLeadingWildcard disableLikeWithLeadingWildcard() {
         return new DisableLikeWithLeadingWildcard() {
@@ -35,6 +37,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectNoNPlusOneSelects} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectNoNPlusOneSelects expectNoNPlusOneSelects() {
         return new ExpectNoNPlusOneSelects() {
@@ -48,6 +52,7 @@ public class SqlAnnotationBuilder {
     /**
      *Allows to build {@link org.quickperf.sql.annotation.DisableSameSelectTypesWithDifferentParamValues} annotation.
      *
+     * @return the built annotation
      * @deprecated Use {@link #expectNoNPlusOneSelects()} instead.
      */
     @Deprecated
@@ -62,6 +67,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectNoDuplicateSelects} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectNoDuplicateSelects expectNoDuplicateSelects() {
         return new ExpectNoDuplicateSelects() {
@@ -75,6 +82,7 @@ public class SqlAnnotationBuilder {
     /**
      *Allows to build {@link DisableSameSelects} annotation.
      *
+     * @return the built annotation
      * @deprecated Use {@link #expectNoDuplicateSelects()} instead.
      */
     @Deprecated
@@ -89,6 +97,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectNoStatements} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectNoStatements expectNoStatements() {
         return new ExpectNoStatements() {
@@ -102,6 +112,7 @@ public class SqlAnnotationBuilder {
     /**
      *Allows to build {@link org.quickperf.sql.annotation.DisableStatements} annotation.
      *
+     * @return the built annotation
      * @deprecated Use {@link #expectNoStatements()} instead.
      */
     @Deprecated
@@ -116,6 +127,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectNoInlinedParameters} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectNoInlinedParameters expectNoInlinedParameters() {
         return new ExpectNoInlinedParameters() {
@@ -129,6 +142,7 @@ public class SqlAnnotationBuilder {
     /**
      *Allows to build {@link org.quickperf.sql.annotation.DisableQueriesWithoutBindParameters} annotation.
      *
+     * @return the built annotation
      * @deprecated Use {@link #expectNoInlinedParameters()} instead.
      */
     @Deprecated
@@ -143,6 +157,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectJdbcBatching} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectJdbcBatching expectJdbcBatching() {
         return new ExpectJdbcBatching() {
@@ -159,6 +175,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectJdbcBatching} annotation.
+     *
+     * @param batchSize the expected batch size, zero meaning that JDBC batching is disabled
+     * @return the built annotation
      */
     public static ExpectJdbcBatching expectJdbcBatching(final int batchSize) {
         return new ExpectJdbcBatching() {
@@ -175,6 +194,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectJdbcQueryExecution} annotation.
+     *
+     * @param value the expected number of JDBC query executions
+     * @return the built annotation
      */
     public static ExpectJdbcQueryExecution expectJdbcQueryExecution(final int value) {
         return new ExpectJdbcQueryExecution() {
@@ -191,6 +213,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxJdbcQueryExecution} annotation.
+     *
+     * @param value the maximum number of JDBC query executions
+     * @return the built annotation
      */
     public static ExpectMaxJdbcQueryExecution expectMaxJdbcQueryExecution(final int value) {
         return new ExpectMaxJdbcQueryExecution() {
@@ -207,6 +232,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxSelectedColumn} annotation.
+     *
+     * @param value the maximum number of selected columns
+     * @return the built annotation
      */
     public static ExpectMaxSelectedColumn expectMaxSelectedColumn(final int value) {
         return new ExpectMaxSelectedColumn() {
@@ -224,6 +252,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectSelectedColumn} annotation.
+     *
+     * @param value the expected number of selected columns
+     * @return the built annotation
      */
     public static ExpectSelectedColumn expectSelectedColumn(final int value) {
         return new ExpectSelectedColumn() {
@@ -240,6 +271,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxInsert} annotation.
+     *
+     * @param value the maximum number of insert statements
+     * @return the built annotation
      */
     public static ExpectMaxInsert expectMaxInsert(final int value) {
         return new ExpectMaxInsert() {
@@ -256,6 +290,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxSelect} annotation.
+     *
+     * @param value the maximum number of select statements
+     * @return the built annotation
      */
     public static ExpectMaxSelect expectMaxSelect(final int value) {
         return new ExpectMaxSelect() {
@@ -272,6 +309,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectDelete} annotation.
+     *
+     * @param value the expected number of delete statements
+     * @return the built annotation
      */
     public static ExpectDelete expectDelete(final int value) {
         return new ExpectDelete() {
@@ -288,6 +328,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectInsert} annotation.
+     *
+     * @param value the expected number of insert statements
+     * @return the built annotation
      */
     public static ExpectInsert expectInsert(final int value) {
         return new ExpectInsert() {
@@ -304,6 +347,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectSelect} annotation.
+     *
+     * @param value the expected number of select statements
+     * @return the built annotation
      */
     public static ExpectSelect expectSelect(final int value) {
         return new ExpectSelect() {
@@ -320,6 +366,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectUpdate} annotation.
+     *
+     * @param value the expected number of update statements
+     * @return the built annotation
      */
     public static ExpectUpdate expectUpdate(final int value) {
         return new ExpectUpdate() {
@@ -336,6 +385,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxUpdate} annotation.
+     *
+     * @param value the maximum number of update statements
+     * @return the built annotation
      */
     public static ExpectMaxUpdate expectMaxUpdate(final int value) {
         return new ExpectMaxUpdate() {
@@ -352,6 +404,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxUpdatedColumn} annotation.
+     *
+     * @param value the maximum number of updated columns
+     * @return the built annotation
      */
     public static ExpectMaxUpdatedColumn expectMaxUpdatedColumn(final int value) {
         return new ExpectMaxUpdatedColumn() {
@@ -368,6 +423,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxQueryExecutionTime} annotation.
+     *
+     * @param thresholdInMilliSeconds the maximum execution time of a query in milliseconds
+     * @return the built annotation
      */
     public static ExpectMaxQueryExecutionTime expectMaxQueryExecutionTime(final int thresholdInMilliSeconds) {
         return new ExpectMaxQueryExecutionTime() {
@@ -385,6 +443,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.DisplaySql} annotation.
+     *
+     * @return the built annotation
      */
     public static DisplaySql displaySql() {
         return new DisplaySql() {
@@ -397,6 +457,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.DisplaySqlOfTestMethodBody} annotation.
+     *
+     * @return the built annotation
      */
     public static DisplaySqlOfTestMethodBody displaySqlOfTestMethodBody() {
         return new DisplaySqlOfTestMethodBody() {
@@ -409,6 +471,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectUpdatedColumn} annotation.
+     *
+     * @param value the expected number of updated columns
+     * @return the built annotation
      */
     public static ExpectUpdatedColumn expectUpdatedColumn(final int value) {
         return new ExpectUpdatedColumn() {
@@ -425,6 +490,9 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectMaxDelete} annotation.
+     *
+     * @param value the maximum number of delete statements
+     * @return the built annotation
      */
     public static ExpectMaxDelete expectMaxDelete(final int value) {
         return new ExpectMaxDelete() {
@@ -441,6 +509,8 @@ public class SqlAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.sql.annotation.ExpectNoConnectionLeak} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectNoConnectionLeak expectNoConnectionLeak() {
         return new ExpectNoConnectionLeak() {
@@ -456,6 +526,7 @@ public class SqlAnnotationBuilder {
      *
      * @param writerFactoryClass the class building the writer of the SQL report, for example
      *                           {@link DefaultWriterFactory} to display the report in the console
+     * @return the built annotation
      */
     public static AnalyzeSql analyzeSql(final Class<? extends WriterFactory> writerFactoryClass) {
         return new AnalyzeSql() {

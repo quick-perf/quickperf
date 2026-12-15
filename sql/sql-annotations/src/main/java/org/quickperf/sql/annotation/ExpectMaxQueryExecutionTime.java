@@ -30,6 +30,8 @@ public @interface ExpectMaxQueryExecutionTime {
     /**
      * Specifies a <code>value</code> (integer) to cause test method to fail if any query has a greater execution time.
      * Note that if left empty, the assumed value will be zero.
+     *
+     * @return the maximum execution time of a query in milliseconds
      */
     int thresholdInMilliSeconds() default 0;
 
