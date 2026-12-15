@@ -22,7 +22,6 @@ import java.lang.annotation.Target;
  *          <code>...</code>
  *      }
  * </pre>
- * <p>
  *
  * @see HeapSize
  * @see Xms

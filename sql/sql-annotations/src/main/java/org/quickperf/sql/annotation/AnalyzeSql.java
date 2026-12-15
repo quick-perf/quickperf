@@ -39,7 +39,7 @@ import java.lang.annotation.Target;
  *
  *  <b>&#064;AnalyzeSql(writerFactory = FileWriterBuilder.class)</b>
  *  public void select() {
- *           <code>..</code>
+ *           ..
  *      });
  *  }
  * </code></pre>
