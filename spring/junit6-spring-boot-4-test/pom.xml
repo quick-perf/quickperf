@@ -27,6 +27,7 @@
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
         <gpg.skip>true</gpg.skip>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
     </properties>
 
     <!-- Spring Boot 4.1 and later manage jOOQ 3.21, compiled for Java 21. Before Java 21, the module tests jOOQ 3.19,
