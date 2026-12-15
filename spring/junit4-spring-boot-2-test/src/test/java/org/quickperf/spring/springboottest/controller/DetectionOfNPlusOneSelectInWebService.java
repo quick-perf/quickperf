@@ -8,7 +8,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.quickperf.spring.junit4.QuickPerfSpringRunner;
 import org.quickperf.spring.springboottest.FootballApplication;
-import org.quickperf.spring.springboottest.dto.PlayerWithTeamName;
 import org.quickperf.sql.annotation.ExpectSelect;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,7 +41,7 @@ public class DetectionOfNPlusOneSelectInWebService {
 
         // WHEN
         ResponseEntity<List> playersResponseEntity = restTemplate.getForEntity(getUrl, List.class);
-        List<PlayerWithTeamName> players = playersResponseEntity.getBody();
+        List<?> players = playersResponseEntity.getBody();
 
         // THEN
         assertThat(playersResponseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
