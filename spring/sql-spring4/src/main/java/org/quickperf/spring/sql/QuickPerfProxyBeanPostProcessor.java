@@ -33,6 +33,17 @@ import java.lang.reflect.Method;
 // creates the declaring @Configuration class before registering the bean post-processors that
 // handle @Autowired, @Value and @PostConstruct: they are ignored there, and constructor
 // injection fails.
+/**
+ * Spring bean post-processor that wraps each {@code DataSource} bean in a proxy recording the SQL statements, so that
+ * the QuickPerf SQL annotations can check them. It does not wrap a {@code DataSource} bean that already reaches a
+ * QuickPerf proxy, such as a bean built with {@code QuickPerfSqlDataSourceBuilder} or a bean delegating to a proxied
+ * {@code DataSource} bean through {@code getTargetDataSource()}: each SQL statement is recorded once.
+ * <p>
+ * {@link QuickPerfSqlConfig} and the QuickPerf Spring Boot SQL starters declare it. To declare it yourself in the
+ * test context, use a static {@code @Bean} method whose declared return type is
+ * {@code QuickPerfProxyBeanPostProcessor}, or XML:
+ * {@code <bean class="org.quickperf.spring.sql.QuickPerfProxyBeanPostProcessor"/>}.
+ */
 public class QuickPerfProxyBeanPostProcessor implements BeanPostProcessor, PriorityOrdered {
 
     // Bounds the walk so that DataSource beans pointing at each other cannot loop forever.

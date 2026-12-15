@@ -21,6 +21,17 @@ import org.quickperf.perfrecording.TestThreads;
 import java.lang.reflect.Method;
 import java.util.List;
 
+/**
+ * The QuickPerf runner for JUnit 4. It executes the QuickPerf annotations of the tests, such as the core annotations
+ * and the JVM annotations. Register it on the test class with {@code @RunWith(QuickPerfJUnitRunner.class)}. With
+ * Spring, use {@code QuickPerfSpringRunner} instead.
+ * <p>
+ * QuickPerf measures the test method only, without its {@code @Before} and {@code @After} methods. When the
+ * annotations of a test need a dedicated JVM, such as {@code @HeapSize} or {@code @MeasureHeapAllocation}, the runner
+ * executes the test method, with its {@code @Before} and {@code @After} methods, in a new JVM. The SQL annotations
+ * need {@code quick-perf-sql-annotations} and a {@code DataSource} proxied by QuickPerf, built with
+ * {@code QuickPerfSqlDataSourceBuilder}.
+ */
 public class QuickPerfJUnitRunner extends BlockJUnit4ClassRunner {
 
     private static final Statement NO_STATEMENT = new Statement() {
@@ -33,6 +44,13 @@ public class QuickPerfJUnitRunner extends BlockJUnit4ClassRunner {
 
     private TestExecutionContext testExecutionContext;
 
+    /**
+     * Creates the runner of a test class. JUnit calls this constructor for a test class annotated with
+     * {@code @RunWith(QuickPerfJUnitRunner.class)}.
+     *
+     * @param klass the test class
+     * @throws InitializationError if the test class is malformed
+     */
     public QuickPerfJUnitRunner(Class<?> klass) throws InitializationError {
         super(klass);
     }

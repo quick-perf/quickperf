@@ -28,6 +28,21 @@ import org.testng.ITestResult;
 import java.lang.reflect.Method;
 import java.util.Collection;
 
+/**
+ * The QuickPerf listener for TestNG. It executes the QuickPerf annotations of the tests, such as the core annotations
+ * and the JVM annotations. QuickPerf measures the test method only, without its configuration methods, such as the
+ * {@code @BeforeMethod} methods. When the annotations of a test need a dedicated JVM, such as {@code @HeapSize} or
+ * {@code @MeasureHeapAllocation}, the listener executes the test method in a new JVM. The SQL annotations need
+ * {@code quick-perf-sql-annotations} and a {@code DataSource} proxied by QuickPerf, built with
+ * {@code QuickPerfSqlDataSourceBuilder}.
+ * <p>
+ * There is nothing to declare: {@code quick-perf-testng} lists this listener in
+ * {@code META-INF/services/org.testng.ITestNGListener}, so TestNG registers it for every run. It executes no QuickPerf
+ * annotation in a test class implementing {@code IHookable}, such as a class extending
+ * {@code AbstractTestNGSpringContextTests}: TestNG then calls the {@code run} method of the test class instead of the
+ * one of this listener. With Spring, use {@code QuickPerfSqlTestNGListener} of {@code quick-perf-testng-sql-listener}
+ * instead.
+ */
 public class QuickPerfTestNGListener implements IHookable, IInvokedMethodListener {
 
     private final QuickPerfConfigs quickPerfConfigs = QuickPerfConfigsLoader.INSTANCE.loadQuickPerfConfigs();

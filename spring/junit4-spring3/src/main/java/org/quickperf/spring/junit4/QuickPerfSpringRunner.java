@@ -28,6 +28,18 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.util.List;
 
+/**
+ * JUnit 4 runner adding the QuickPerf features to the Spring runner, {@code SpringJUnit4ClassRunner}. Register it on
+ * the test class with {@code @RunWith(QuickPerfSpringRunner.class)}, instead of
+ * {@code @RunWith(SpringJUnit4ClassRunner.class)}.
+ * <p>
+ * It executes the QuickPerf annotations of the tests, such as the core annotations and the JVM annotations. QuickPerf
+ * measures the test method only: neither its {@code @Before} and {@code @After} methods nor the loading of the Spring
+ * {@code ApplicationContext}. When the annotations of a test need a dedicated JVM, such as {@code @HeapSize} or
+ * {@code @MeasureHeapAllocation}, the runner executes the test method in a new JVM, which loads its own
+ * {@code ApplicationContext}. The SQL annotations also need the {@code DataSource} to be proxied by QuickPerf, for
+ * example by declaring a {@code QuickPerfProxyBeanPostProcessor} bean.
+ */
 public class QuickPerfSpringRunner extends BlockJUnit4ClassRunner {
 
     // Only used if test method is executed in a dedicated JVM
@@ -52,6 +64,13 @@ public class QuickPerfSpringRunner extends BlockJUnit4ClassRunner {
 
     private boolean testMethodToBeLaunchedInASpecificJvm;
 
+    /**
+     * Creates the runner of a test class. JUnit calls this constructor for a test class annotated with
+     * {@code @RunWith(QuickPerfSpringRunner.class)}.
+     *
+     * @param klass the test class
+     * @throws InitializationError if the test class is malformed
+     */
     public QuickPerfSpringRunner(Class<?> klass) throws InitializationError {
         super(init(klass));
         if (!SystemProperties.TEST_CODE_EXECUTING_IN_NEW_JVM.evaluate()) {
