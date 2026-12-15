@@ -19,6 +19,8 @@ public class JfrAnnotationBuilder {
 
     /**
      *Allows to build {@link ProfileJvm} annotation.
+     *
+     * @return the built annotation
      */
     public static ProfileJvm profileJvm() {
         return new ProfileJvm() {
@@ -31,6 +33,8 @@ public class JfrAnnotationBuilder {
 
     /**
      *Allows to build {@link ExpectNoJvmIssue} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectNoJvmIssue expectNoJvmIssue() {
         return new ExpectNoJvmIssue() {
@@ -47,6 +51,9 @@ public class JfrAnnotationBuilder {
 
     /**
      *Allows to build {@link ExpectNoJvmIssue} annotation.
+     *
+     * @param score the score that each JMC rule is expected to stay below
+     * @return the built annotation
      */
     public static ExpectNoJvmIssue expectNoJvmIssue(final int score) {
         return new ExpectNoJvmIssue() {

@@ -30,6 +30,8 @@ public @interface UseGC {
 
     /**
      * Garbage Collector type.
+     *
+     * @return the Garbage Collector type
      */
     GC value() default GC.DEFAULT;
 

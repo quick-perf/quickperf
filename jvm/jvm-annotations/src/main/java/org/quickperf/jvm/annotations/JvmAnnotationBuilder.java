@@ -24,6 +24,10 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.HeapSize} annotation.
+     *
+     * @param value the heap size value
+     * @param unit the allocation unit of the heap size value
+     * @return the built annotation
      */
     public static HeapSize heapSize(final int value, final AllocationUnit unit) {
         return new HeapSize() {
@@ -44,6 +48,9 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.JvmOptions} annotation.
+     *
+     * @param value the JVM arguments
+     * @return the built annotation
      */
     public static JvmOptions jvmOptions(final String value) {
         return new JvmOptions() {
@@ -60,6 +67,9 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.UseGC} annotation.
+     *
+     * @param gc the Garbage Collector type
+     * @return the built annotation
      */
     public static UseGC useGC(final GC gc) {
         return new UseGC() {
@@ -76,6 +86,8 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.EnableGcLogging} annotation.
+     *
+     * @return the built annotation
      */
     public static EnableGcLogging enableGcLogging() {
         return new EnableGcLogging(){
@@ -88,6 +100,10 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.ExpectMaxHeapAllocation} annotation.
+     *
+     * @param value the maximum heap allocation value
+     * @param unit the allocation unit of the maximum heap allocation value
+     * @return the built annotation
      */
     public static ExpectMaxHeapAllocation expectMaxHeapAllocation(final double value, final AllocationUnit unit) {
         return new ExpectMaxHeapAllocation() {
@@ -108,6 +124,10 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.MeasureHeapAllocation} annotation.
+     *
+     * @param format the format used to print the measured heap allocation
+     * @param writerFactoryClass the <code>WriterFactory</code> class used to build the <code>Writer</code>
+     * @return the built annotation
      */
     public static MeasureHeapAllocation measureHeapAllocation(
               final String format
@@ -132,6 +152,8 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.MeasureHeapAllocation} annotation.
+     *
+     * @return the built annotation
      */
     public static MeasureHeapAllocation measureHeapAllocation() {
         return measureHeapAllocation(MeasureHeapAllocation.QUICK_PERF_MEASURED_HEAP_ALLOCATION_DEFAULT_FORMAT, DefaultWriterFactory.class);
@@ -139,6 +161,9 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.MeasureHeapAllocation} annotation.
+     *
+     * @param format the format used to print the measured heap allocation
+     * @return the built annotation
      */
     public static MeasureHeapAllocation measureHeapAllocation(final String format) {
         return measureHeapAllocation(format, DefaultWriterFactory.class);
@@ -146,6 +171,9 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.MeasureHeapAllocation} annotation.
+     *
+     * @param writerFactoryClass the <code>WriterFactory</code> class used to build the <code>Writer</code>
+     * @return the built annotation
      */
     public static MeasureHeapAllocation measureHeapAllocation(final Class<? extends WriterFactory> writerFactoryClass) {
         return measureHeapAllocation(MeasureHeapAllocation.QUICK_PERF_MEASURED_HEAP_ALLOCATION_DEFAULT_FORMAT, writerFactoryClass);
@@ -153,6 +181,8 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.MeasureRSS} annotation.
+     *
+     * @return the built annotation
      */
     public static MeasureRSS measureRSS(){
         return  new MeasureRSS() {
@@ -165,6 +195,10 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.ExpectMaxRSS} annotation.
+     *
+     * @param value the maximum RSS value
+     * @param unit the allocation unit of the maximum RSS value
+     * @return the built annotation
      */
     public static ExpectMaxRSS expectMaxRSS(final double value, final AllocationUnit unit) {
         return new ExpectMaxRSS() {
@@ -185,6 +219,8 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.ExpectNoHeapAllocation} annotation.
+     *
+     * @return the built annotation
      */
     public static ExpectNoHeapAllocation expectNoHeapAllocation() {
         return new ExpectNoHeapAllocation() {
@@ -197,6 +233,10 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.Xms} annotation.
+     *
+     * @param value the initial and minimum heap size value
+     * @param unit the allocation unit of the heap size value
+     * @return the built annotation
      */
     public static Xms xms(final int value, final AllocationUnit unit) {
         return new Xms() {
@@ -217,6 +257,10 @@ public class JvmAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.jvm.annotations.Xmx} annotation.
+     *
+     * @param value the maximum heap size value
+     * @param unit the allocation unit of the heap size value
+     * @return the built annotation
      */
     public static Xmx xmx(final int value, final AllocationUnit unit) {
         return new Xmx() {

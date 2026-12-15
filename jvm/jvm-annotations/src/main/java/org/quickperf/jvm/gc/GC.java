@@ -14,6 +14,9 @@ import static java.util.Arrays.asList;
 /** Garbage Collector type**/
 public enum GC {
 
+    /**
+     * Default Garbage Collector of the JVM: no JVM option is added to select a Garbage Collector.
+     */
     DEFAULT(Collections.singletonList(JvmOption.NONE))
 
     ,
@@ -52,6 +55,11 @@ public enum GC {
         this.jvmOptions = jvmOptions;
     }
 
+    /**
+     * Returns the JVM options given to the JVM executing the test to use this Garbage Collector.
+     *
+     * @return the JVM options to use this Garbage Collector
+     */
     public List<JvmOption> getJvmOptions() {
         return jvmOptions;
     }

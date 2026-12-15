@@ -19,6 +19,9 @@ import java.lang.annotation.Target;
 @Target({ElementType.METHOD, ElementType.TYPE})
 public @interface MeasureHeapAllocation {
 
+    /**
+     * Default value of {@link #format()}, the format used to print the measured heap allocation.
+     */
     String QUICK_PERF_MEASURED_HEAP_ALLOCATION_DEFAULT_FORMAT = "[QUICK PERF] Measured heap allocation (test method thread): %s\n";
 
     /**

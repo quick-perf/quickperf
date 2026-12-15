@@ -33,11 +33,15 @@ public @interface Xms {
 
     /**
      * Heapsize <code>value</code> passed to the JVM.
+     *
+     * @return the initial and minimum heap size value
      */
     int value();
 
     /**
      * Allocation unit.
+     *
+     * @return the allocation unit of the heap size value
      */
     AllocationUnit unit();
 

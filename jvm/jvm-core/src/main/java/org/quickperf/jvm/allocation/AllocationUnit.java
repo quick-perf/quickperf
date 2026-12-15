@@ -72,10 +72,21 @@ public enum AllocationUnit {
         this.valueInBytes = valueInBytes;
     }
 
+    /**
+     * Returns the number of bytes of this allocation unit.
+     *
+     * @return the number of bytes of this allocation unit
+     */
     public int getValueInBytes() {
         return valueInBytes;
     }
 
+    /**
+     * Returns the short name of this allocation unit: <code>B</code>, <code>KiB</code>, <code>MiB</code> or
+     * <code>GiB</code>.
+     *
+     * @return the short name of this allocation unit
+     */
     public abstract String toShortString();
 
 }
