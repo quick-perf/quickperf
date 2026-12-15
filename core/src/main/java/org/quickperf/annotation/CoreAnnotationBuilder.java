@@ -19,6 +19,8 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.DebugQuickPerf} annotation.
+     *
+     * @return the built annotation
      */
     public static DebugQuickPerf debugQuickPerf() {
         return new DebugQuickPerf() {
@@ -31,6 +33,9 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.DisableGlobalAnnotations} annotation.
+     *
+     * @param comment the reason why global annotations are disabled
+     * @return the built annotation
      */
     public static DisableGlobalAnnotations disableGlobalAnnotations(final String comment) {
         return new DisableGlobalAnnotations() {
@@ -47,6 +52,8 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.DisableGlobalAnnotations} annotation.
+     *
+     * @return the built annotation
      */
     public static DisableGlobalAnnotations disableGlobalAnnotations() {
         String comment = "";
@@ -55,6 +62,9 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.DisableQuickPerf} annotation.
+     *
+     * @param comment the reason why QuickPerf annotations are disabled
+     * @return the built annotation
      */
     public static DisableQuickPerf disableQuickPerf(final String comment) {
         return new DisableQuickPerf() {
@@ -71,6 +81,8 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.DisableQuickPerf} annotation.
+     *
+     * @return the built annotation
      */
     public static DisableQuickPerf disableQuickPerf() {
         return disableQuickPerf("");
@@ -78,6 +90,8 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.FunctionalIteration} annotation.
+     *
+     * @return the built annotation
      */
     public static FunctionalIteration functionalIteration() {
         return new FunctionalIteration() {
@@ -90,6 +104,8 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.DisplayAppliedAnnotations} annotation.
+     *
+     * @return the built annotation
      */
     public static DisplayAppliedAnnotations displayAppliedAnnotations() {
         return new DisplayAppliedAnnotations() {
@@ -102,6 +118,8 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.MeasureExecutionTime} annotation.
+     *
+     * @return the built annotation
      */
     public static MeasureExecutionTime measureExecutionTime() {
         return new MeasureExecutionTime() {
@@ -114,6 +132,9 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.ExpectMaxExecutionTime} annotation.
+     *
+     * @param hours the maximum execution time in hours
+     * @return the built annotation
      */
     public static ExpectMaxExecutionTime expectMaxExecutionTimeOfHours(final int hours) {
         return expectMaxExecutionTime(hours, 0, 0, 0);
@@ -121,6 +142,9 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.ExpectMaxExecutionTime} annotation.
+     *
+     * @param minutes the maximum execution time in minutes
+     * @return the built annotation
      */
     public static ExpectMaxExecutionTime expectMaxExecutionTimeOfMinutes(final int minutes) {
         return expectMaxExecutionTime(0, minutes, 0, 0);
@@ -128,6 +152,9 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.ExpectMaxExecutionTime} annotation.
+     *
+     * @param seconds the maximum execution time in seconds
+     * @return the built annotation
      */
     public static ExpectMaxExecutionTime expectMaxExecutionTimeOfSeconds(final int seconds) {
         return expectMaxExecutionTime(0, 0, seconds, 0);
@@ -135,6 +162,9 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.ExpectMaxExecutionTime} annotation.
+     *
+     * @param ms the maximum execution time in milliseconds
+     * @return the built annotation
      */
     public static ExpectMaxExecutionTime expectMaxExecutionTimeOfMilliSeconds(final int ms) {
         return expectMaxExecutionTime(0, 0, 0, ms);
@@ -142,6 +172,12 @@ public class CoreAnnotationBuilder {
 
     /**
      *Allows to build {@link org.quickperf.annotation.ExpectMaxExecutionTime} annotation.
+     *
+     * @param hours the hours of the maximum execution time
+     * @param minutes the minutes of the maximum execution time
+     * @param seconds the seconds of the maximum execution time
+     * @param milliSeconds the milliseconds of the maximum execution time
+     * @return the built annotation
      */
     public static ExpectMaxExecutionTime expectMaxExecutionTime( final int hours, final int minutes
                                                                , final int seconds, final int milliSeconds) {
