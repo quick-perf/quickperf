@@ -17,7 +17,7 @@
     <artifactId>quick-perf</artifactId>
     <packaging>pom</packaging>
     <name>quick-perf</name>
-    <version>1.1.1-SNAPSHOT</version>
+    <version>1.2.0</version>
 
     <inceptionYear>2019</inceptionYear>
 
@@ -32,7 +32,7 @@
         <connection>scm:git:https://github.com/quick-perf/quickperf.git</connection>
         <developerConnection>scm:git:git@github.com:quick-perf/quickperf.git</developerConnection>
         <url>https://github.com/quick-perf/quickperf</url>
-        <tag>HEAD</tag>
+        <tag>release-1.2.0</tag>
     </scm>
 
     <properties>
@@ -53,7 +53,7 @@
              sourceFileIncludes when subpackages is set, and warns -->
         <javadoc-subpackages />
         <javadoc-sourceFileIncludes>**\/\*.java</javadoc-sourceFileIncludes>
-        <project.build.outputTimestamp>2021-09-28T18:56:09Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-17T09:40:58Z</project.build.outputTimestamp>
         <jar.skipIfEmpty>true</jar.skipIfEmpty>
     </properties>
 

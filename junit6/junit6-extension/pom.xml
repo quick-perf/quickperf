@@ -10,7 +10,7 @@
     <parent>
         <groupId>org.quickperf</groupId>
         <artifactId>quick-perf-junit6-parent</artifactId>
-        <version>1.1.1-SNAPSHOT</version>
+        <version>1.2.0</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -63,12 +63,12 @@
         <dependency>
             <groupId>org.quickperf</groupId>
             <artifactId>quick-perf-core</artifactId>
-            <version>1.1.1-SNAPSHOT</version>
+            <version>1.2.0</version>
         </dependency>
         <dependency>
             <groupId>org.quickperf</groupId>
             <artifactId>quick-perf-sql-annotations</artifactId>
-            <version>1.1.1-SNAPSHOT</version>
+            <version>1.2.0</version>
         </dependency>
         <!-- Provided, so not transitive: users keep their JUnit 6 version -->
         <dependency>
@@ -79,7 +79,7 @@
         <dependency>
             <groupId>org.quickperf</groupId>
             <artifactId>quick-perf-junit5-test-util</artifactId>
-            <version>1.1.1-SNAPSHOT</version>
+            <version>1.2.0</version>
             <classifier>tests</classifier>
             <type>test-jar</type>
             <scope>test</scope>
