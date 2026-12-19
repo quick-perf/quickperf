@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     name: Java ${{ matrix.java }}
     strategy:
+      # A failed job does not cancel the others, which can then save their Maven repository
+      fail-fast: false
       matrix:
         java: [8, 11, 17]
     steps:
@@ -28,7 +30,17 @@ jobs:
       with:
         java-version: ${{ matrix.java }}
         distribution: temurin
-        cache: maven
+    # Each job caches its own Maven repository. The key of the setup-java cache, made of the OS, the architecture, and a
+    # hash of the POMs, is the same for all the Linux jobs: they would restore the repository of the first job to succeed,
+    # without the dependencies that only the other jobs use (for example those of the modules built only on JDK 17), and
+    # download them from Maven Central at each run. When the POMs change, a job restores its cache for the previous POMs
+    - name: Restore the Maven repository
+      id: maven-cache
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
+        restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
     - name: Pre-resolve the mvn-lens extension
       working-directory: .mvn
       run: mvn -B -ntp -U dependency:resolve
@@ -39,6 +51,14 @@ jobs:
         version: ${{ env.MVND_VERSION }}
     - name: Build
       run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml verify
+    # Only master saves its caches, after a successful build. The pull requests and the other branches restore the
+    # caches of master: a cache saved by a pull request would serve only its own later runs
+    - name: Save the Maven repository
+      if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ steps.maven-cache.outputs.cache-primary-key }}
     - name: Upload mvn-lens report
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -62,7 +82,13 @@ jobs:
       with:
         java-version: ${{ matrix.java }}
         distribution: temurin
-        cache: maven
+    - name: Restore the Maven repository
+      id: maven-cache
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
+        restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
     - name: Pre-resolve the mvn-lens extension
       working-directory: .mvn
       run: mvn -B -ntp -U dependency:resolve
@@ -73,6 +99,12 @@ jobs:
         version: ${{ env.MVND_VERSION }}
     - name: Tests
       run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml verify
+    - name: Save the Maven repository
+      if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ steps.maven-cache.outputs.cache-primary-key }}
     - name: Upload mvn-lens report
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -102,7 +134,13 @@ jobs:
       with:
         java-version: ${{ matrix.java }}
         distribution: temurin
-        cache: maven
+    - name: Restore the Maven repository
+      id: maven-cache
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
+        restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
     - name: Pre-resolve the mvn-lens extension
       working-directory: .mvn
       run: mvn -B -ntp -U dependency:resolve
@@ -113,6 +151,12 @@ jobs:
         version: ${{ env.MVND_VERSION }}
     - name: Tests
       run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml verify
+    - name: Save the Maven repository
+      if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ steps.maven-cache.outputs.cache-primary-key }}
     - name: Upload mvn-lens report
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -135,7 +179,13 @@ jobs:
         with:
           java-version: ${{ matrix.java }}
           distribution: temurin
-          cache: maven
+      - name: Restore the Maven repository
+        id: maven-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
+          restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
       - name: Pre-resolve the mvn-lens extension
         working-directory: .mvn
         run: mvn -B -ntp -U dependency:resolve
@@ -148,6 +198,12 @@ jobs:
         run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml install -DskipTests
       - name: Tests
         run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml verify -P testcontainers -f ./sql/sql-testcontainers-test/pom.xml
+      - name: Save the Maven repository
+        if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
       - name: Upload mvn-lens report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -163,6 +219,8 @@ jobs:
     runs-on: ubuntu-latest
     name: Spring Boot ${{ matrix.spring-boot || '4' }}, Java ${{ matrix.java }}
     strategy:
+      # A failed job does not cancel the others, which can then save their Maven repository
+      fail-fast: false
       matrix:
         # The Spring Boot version of the module. The linux job executes its tests on JDK 17
         java: [21, 25]
@@ -180,7 +238,17 @@ jobs:
             17
             ${{ matrix.java }}
           distribution: temurin
-          cache: maven
+      # The key holds the Spring Boot version of the matrix, which is not in the POMs. When it changes, the job restores
+      # its cache for the previous version
+      - name: Restore the Maven repository
+        id: maven-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-boot-${{ matrix.spring-boot || 'default' }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-boot-${{ matrix.spring-boot || 'default' }}-
+            maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
       - name: Pre-resolve the mvn-lens extension
         working-directory: .mvn
         run: mvn -B -ntp -U dependency:resolve
@@ -204,6 +272,12 @@ jobs:
         env:
           SPRING_BOOT_VERSION: ${{ matrix.spring-boot }}
         run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml clean verify -f ./spring/testng-spring-boot-4-test/pom.xml ${SPRING_BOOT_VERSION:+-Dspring-boot-4.version=$SPRING_BOOT_VERSION}
+      - name: Save the Maven repository
+        if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
       - name: Upload mvn-lens report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
