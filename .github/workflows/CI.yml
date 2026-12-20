@@ -41,9 +41,12 @@ jobs:
         path: ~/.m2/repository
         key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
         restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
+    # Full coordinates, not the prefix dependency:resolve: to resolve the prefix, the Maven of the runner downloads the
+    # metadata of the plugin groups from Maven Central at each run (-U forces it), and Central can answer 429. 3.7.0 is
+    # the version that Maven 3.9 gives to the prefix, which the caches already hold
     - name: Pre-resolve the mvn-lens extension
       working-directory: .mvn
-      run: mvn -B -ntp -U dependency:resolve
+      run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
     - name: Install mvnd
       id: mvnd
       uses: ./.github/actions/setup-mvnd
@@ -91,7 +94,7 @@ jobs:
         restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
     - name: Pre-resolve the mvn-lens extension
       working-directory: .mvn
-      run: mvn -B -ntp -U dependency:resolve
+      run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
     - name: Install mvnd
       id: mvnd
       uses: ./.github/actions/setup-mvnd
@@ -143,7 +146,7 @@ jobs:
         restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
     - name: Pre-resolve the mvn-lens extension
       working-directory: .mvn
-      run: mvn -B -ntp -U dependency:resolve
+      run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
     - name: Install mvnd
       id: mvnd
       uses: ./.github/actions/setup-mvnd
@@ -188,7 +191,7 @@ jobs:
           restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
       - name: Pre-resolve the mvn-lens extension
         working-directory: .mvn
-        run: mvn -B -ntp -U dependency:resolve
+        run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
       - name: Install mvnd
         id: mvnd
         uses: ./.github/actions/setup-mvnd
@@ -251,7 +254,7 @@ jobs:
             maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
       - name: Pre-resolve the mvn-lens extension
         working-directory: .mvn
-        run: mvn -B -ntp -U dependency:resolve
+        run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
       - name: Install mvnd
         id: mvnd
         uses: ./.github/actions/setup-mvnd
