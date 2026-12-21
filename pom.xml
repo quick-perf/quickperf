@@ -388,6 +388,9 @@
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>true</autoPublish>
                             <waitUntil>published</waitUntil>
+                            <!-- Only the .md5 and .sha1 files, which Maven Central requires: the optional .sha256 and
+                                 .sha512 files count towards the monthly limit on the number of published files -->
+                            <checksums>required</checksums>
                         </configuration>
                     </plugin>
                 </plugins>
