@@ -12,6 +12,7 @@ import org.quickperf.sql.SqlExecution;
 import org.quickperf.sql.SqlExecutions;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,13 @@ import java.util.Map;
 public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<SqlExecutions, SelectAnalysis> {
 
     public static final SelectAnalysisExtractor INSTANCE = new SelectAnalysisExtractor();
+
+    // The names of the other metadata tables start with one of these names: BATCH_JOB_EXECUTION_PARAMS for example
+    private static final List<String> SPRING_BATCH_METADATA_TABLES = Arrays.asList(
+            "BATCH_JOB_INSTANCE"
+          , "BATCH_JOB_EXECUTION"
+          , "BATCH_STEP_EXECUTION"
+    );
 
     private SelectAnalysisExtractor() { }
 
@@ -36,7 +44,8 @@ public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<Sq
             for (QueryInfo query : sqlExecution.getQueries()) {
                 if (isSelectType(query)) {
                     if (!sameSelectTypesWithDifferentParamValues
-                     && sqlSelects.sameSqlQueryWithDifferentParams(query)) {
+                     && sqlSelects.sameSqlQueryWithDifferentParams(query)
+                     && !readsSpringBatchMetadata(query)) {
                         sameSelectTypesWithDifferentParamValues = true;
                     }
                     if( sqlSelects.exactlySameSqlQueryExists(query)) {
@@ -61,6 +70,19 @@ public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<Sq
     private boolean isSelectType(QueryInfo query) {
         QueryType queryType = QueryTypeRetriever.INSTANCE.typeOf(query);
         return QueryType.SELECT.equals(queryType);
+    }
+
+    // Spring Batch repeats these SELECTs with different parameter values for each step, partition or launch of a job:
+    // they are not N+1 selects.
+    private boolean readsSpringBatchMetadata(QueryInfo query) {
+        String sql = query.getQuery();
+        for (String table : SPRING_BATCH_METADATA_TABLES) {
+            // An application table can have a BATCH_JOB_EXECUTION_ID column
+            if (sql.contains(table) && !sql.contains(table + "_ID")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static class SqlSelects {

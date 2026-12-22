@@ -11,7 +11,12 @@ import java.lang.annotation.Target;
 
 /**
  * The <code>ExpectNoNPlusOneSelects</code> annotation verifies that no N+1 selects are executed. N+1 selects are
- * detected as same SELECT statements executed with different parameter values. If so, the test will fail.
+ * detected as same SELECT statements executed with different parameter values. If so, the test will fail. The SELECT
+ * statements reading the tables of the Spring Batch metadata are ignored.
+ *
+ * <br><br>
+ * Reading rows page by page can also make the test fail, although it is not an N+1 select: the same SELECT statement
+ * can be executed for each page, with a different position.
  *
  * <br><br>
  * <h3>Example:</h3>
