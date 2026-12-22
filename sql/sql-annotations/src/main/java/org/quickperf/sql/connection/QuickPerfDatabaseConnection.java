@@ -16,6 +16,9 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     private Collection<ConnectionListener> connectionListeners;
 
+    // Written by the thread closing the connection, which can be another one than the thread of the test
+    private volatile boolean closeCalled;
+
     private QuickPerfDatabaseConnection(Connection connection) {
         this.delegate = connection;
     }
@@ -102,6 +105,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public void close() throws SQLException {
+        closeCalled = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.close(this);
         }
@@ -111,6 +115,14 @@ public class QuickPerfDatabaseConnection implements Connection {
     @Override
     public boolean isClosed() throws SQLException {
         return delegate.isClosed();
+    }
+
+    /**
+     * Unlike {@link #isClosed()}, does not depend on the wrapped connection: a data source can ignore the calls to
+     * {@code close()}, to share one connection for example.
+     */
+    boolean isCloseCalled() {
+        return closeCalled;
     }
 
     @Override

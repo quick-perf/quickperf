@@ -14,6 +14,7 @@ import org.quickperf.issue.PerfIssuesToFormat;
 import org.quickperf.issue.TestIssue;
 import org.quickperf.perfrecording.PerformanceRecording;
 import org.quickperf.perfrecording.TestThreads;
+import org.quickperf.reporter.LatePerfIssueReporter;
 import org.quickperf.reporter.QuickPerfReporter;
 import org.testng.IInvokedMethod;
 import org.testng.IInvokedMethodListener;
@@ -37,8 +38,11 @@ import java.util.Collection;
  * starters bring both.
  * <p>
  * It also checks each configuration method, such as a {@code @BeforeMethod} method, against the annotations of the
- * class declaring it and the global annotations. Do not execute the tests in parallel: the listener keeps the state of
- * one test at a time.
+ * class declaring it and the global annotations. In a test with a transaction managed by the Spring TestContext
+ * framework, a connection leak makes {@code springTestContextAfterTestMethod}, an {@code @AfterMethod} method of Spring,
+ * fail instead of the test: TestNG has already published the result of the test when Spring ends the transaction.
+ * <p>
+ * Do not execute the tests in parallel: the listener keeps the state of one test at a time.
  */
 public class QuickPerfSqlTestNGListener implements IInvokedMethodListener {
 
@@ -50,6 +54,8 @@ public class QuickPerfSqlTestNGListener implements IInvokedMethodListener {
 
     private final QuickPerfReporter quickPerfReporter = QuickPerfReporter.INSTANCE;
 
+    private final LatePerfIssueReporter latePerfIssueReporter = LatePerfIssueReporter.INSTANCE;
+
     private TestExecutionContext testExecutionContext;
 
     @Override
@@ -58,6 +64,9 @@ public class QuickPerfSqlTestNGListener implements IInvokedMethodListener {
         // included, even if QuickPerf is disabled for the test: without that,
         // its SQL would be recorded for the tests recording at the same time.
         TestThreads.markCurrentThread();
+        if (method.isConfigurationMethod()) {
+            latePerfIssueReporter.startCollecting();
+        }
         TestExecutionContext testExecutionContext = buildTestExecutionContextFrom(method);
         this.testExecutionContext = testExecutionContext;
         if (!this.testExecutionContext.isQuickPerfDisabled()) {
@@ -74,10 +83,32 @@ public class QuickPerfSqlTestNGListener implements IInvokedMethodListener {
 
     @Override
     public void afterInvocation(IInvokedMethod method, ITestResult testResult) {
+        evaluateMethod(testResult);
+        if (method.isConfigurationMethod()) {
+            reportLatePerfIssue(testResult);
+        }
+    }
+
+    private void evaluateMethod(ITestResult testResult) {
         if (this.testExecutionContext.isQuickPerfDisabled()) {
             return;
         }
         quickPerfProcessingAfterMethodExecution(testResult);
+    }
+
+    // Thrown by the configuration method, the issue would make TestNG skip the next tests of the class
+    private void reportLatePerfIssue(ITestResult configurationResult) {
+        AssertionError issue = latePerfIssueReporter.stopCollecting();
+        if (issue == null) {
+            return;
+        }
+        Throwable configurationThrowable = configurationResult.getThrowable();
+        if (configurationThrowable == null) {
+            configurationResult.setThrowable(issue);
+        } else {
+            configurationThrowable.addSuppressed(issue);
+        }
+        configurationResult.setStatus(ITestResult.FAILURE);
     }
 
     private void quickPerfProcessingAfterMethodExecution(ITestResult testResult) {
