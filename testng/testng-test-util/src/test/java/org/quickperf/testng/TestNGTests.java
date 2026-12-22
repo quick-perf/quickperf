@@ -57,6 +57,14 @@ public class TestNGTests {
             return passedTests.size();
         }
 
+        public int getNumberOfSkippedTests() {
+            return testListenerAdapter.getSkippedTests().size();
+        }
+
+        public List<ITestResult> getConfigurationFailures() {
+            return testListenerAdapter.getConfigurationFailures();
+        }
+
         public Throwable getThrowableOfFirstTest() {
             List<ITestResult> failedTests = testListenerAdapter.getFailedTests();
             ITestResult firstFailedTestResult = failedTests.get(0);

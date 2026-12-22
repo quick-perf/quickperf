@@ -5,8 +5,10 @@
 package org.quickperf.testng.sql;
 
 import org.quickperf.testng.TestNGTests;
+import org.testng.ITestResult;
 import org.testng.annotations.Test;
 
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -87,6 +89,27 @@ public class QuickPerfSqlTestNGListenerTest {
         Throwable errorReport = testsResult.getThrowableOfFirstTest();
         assertThat(errorReport)
                 .hasMessageContaining("Performance-related and functional properties not respected");
+
+    }
+
+    @Test public void
+    should_report_the_failure_of_a_configuration_method_and_the_issue_found_during_its_execution() {
+
+        // GIVEN
+        Class<?> testClass = LatePerfIssueInAFailingConfigurationMethod.class;
+        TestNGTests testNGTests = TestNGTests.createInstance(testClass);
+
+        // WHEN
+        TestNGTests.TestNGTestsResult testsResult = testNGTests.run();
+
+        // THEN
+        List<ITestResult> configurationFailures = testsResult.getConfigurationFailures();
+        assertThat(configurationFailures).hasSize(1);
+
+        Throwable configurationThrowable = configurationFailures.get(0).getThrowable();
+        assertThat(configurationThrowable).hasMessage("failure of the configuration method");
+        assertThat(configurationThrowable.getSuppressed()).hasSize(1);
+        assertThat(configurationThrowable.getSuppressed()[0]).hasMessageContaining("[PERF] late performance issue");
 
     }
 

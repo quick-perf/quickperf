@@ -42,6 +42,12 @@
             <version>${spring5-version}</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-test</artifactId>
+            <version>${spring5-version}</version>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 
 </project>
