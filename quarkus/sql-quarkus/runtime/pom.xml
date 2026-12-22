@@ -15,6 +15,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>quick-perf-sql-quarkus</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
 
     <dependencies>
         <!-- Required by the extension-descriptor goal, which records the Quarkus version the extension is built with -->
@@ -26,6 +27,13 @@
             <groupId>org.quickperf</groupId>
             <artifactId>quick-perf-sql-annotations</artifactId>
             <version>1.2.1-SNAPSHOT</version>
+        </dependency>
+        <!-- For QuickPerfConnectionLeakTestScopeSetup and JtaTransactionOfCurrentThread. A dependency of quarkus-agroal,
+             whose pool QuickPerf proxies -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-arc</artifactId>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 
