@@ -5,7 +5,7 @@
 package org.quickperf.sql.connection;
 
 /**
- * The transaction that a test framework begins before the test method, and ends after it.
+ * The transaction that a test framework or the test class begins before the test method, and ends after it.
  */
 public interface TestManagedTransaction {
 

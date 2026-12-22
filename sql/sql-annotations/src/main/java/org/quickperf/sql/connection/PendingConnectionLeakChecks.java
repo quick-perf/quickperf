@@ -14,10 +14,10 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The connection leak checks waiting for the end of the transaction that the test framework manages for the test.
+ * The connection leak checks waiting for the end of the transaction of the test.
  * <p>
- * A transaction can keep a connection open until it ends. When the test framework ends the transaction after the test
- * method, a connection still open at the end of the test method is not a leak yet.
+ * A transaction can keep a connection open until it ends. When the transaction ends after the test method, a connection
+ * still open at the end of the test method is not a leak yet.
  * <p>
  * The code integrating the test framework calls {@link #allowDuring(TestManagedTransaction)} before the test method,
  * and {@link #verifyAndClear()} once the transaction has ended, on the same thread. Without these calls, no check is

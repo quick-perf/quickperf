@@ -296,6 +296,11 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
         // Be careful that this method will be called by each invocation of the test template defines by a single test template method.
         // Normal lifecycle will apply.
         TestThreads.markCurrentThread();
+        if (isTestMethodIntercepted(extensionContext)) {
+            // Another instance measures the test, see isAlreadyInterceptedByAnotherInstance
+            invocation.proceed();
+            return;
+        }
         markTestMethodIntercepted(extensionContext);
         TestExecutionContext testExecutionContext = getTestExecutionContext(extensionContext);
 
@@ -319,6 +324,11 @@ public class QuickPerfTestExtension implements BeforeAllCallback, BeforeEachCall
                                     , ReflectiveInvocationContext<Method> invocationContext
                                     , ExtensionContext extensionContext) throws Throwable {
         TestThreads.markCurrentThread();
+        if (isTestMethodIntercepted(extensionContext)) {
+            // Another instance measures the test, see isAlreadyInterceptedByAnotherInstance
+            invocation.proceed();
+            return;
+        }
         markTestMethodIntercepted(extensionContext);
         TestExecutionContext testExecutionContext = getTestExecutionContext(extensionContext);
         if (testExecutionContext.isQuickPerfDisabled()) {

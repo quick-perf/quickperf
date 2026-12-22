@@ -42,6 +42,7 @@
         <jvm.args>-XX:ReservedCodeCacheSize=128m</jvm.args>
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
         <gpg.skip>true</gpg.skip>
         <skipPublishing>true</skipPublishing>
     </properties>
@@ -59,27 +60,9 @@
     </dependencyManagement>
 
     <dependencies>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>${quarkus.rest.artifact}</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-hibernate-orm</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-jdbc-h2</artifactId>
-        </dependency>
-        <!-- Other ways to access the database: Hibernate ORM with Panache, and Flyway at startup (dataaccess package) -->
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-hibernate-orm-panache</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-flyway</artifactId>
-        </dependency>
+        <!-- Before the Quarkus dependencies: Quarkus then calls QuickPerfConnectionLeakTestScopeSetup before the
+             TestScopeSetup of ArC, which ends the request scope of the test. ConnectionLeakInATransactionTest checks that
+             QuickPerf does not need the opposite order, the one of a project declaring its test dependencies last. -->
         <dependency>
             <groupId>org.quickperf</groupId>
             <artifactId>quick-perf-sql-quarkus</artifactId>
@@ -100,6 +83,27 @@
                     <artifactId>*</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>${quarkus.rest.artifact}</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-orm</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jdbc-h2</artifactId>
+        </dependency>
+        <!-- Other ways to access the database: Hibernate ORM with Panache, and Flyway at startup (dataaccess package) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-orm-panache</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-flyway</artifactId>
         </dependency>
         <!-- Executes the scenarios with a nested JUnit launcher -->
         <dependency>
