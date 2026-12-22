@@ -39,6 +39,59 @@ public class SqlAnnotationBuilderTest {
 
     }
 
+    @Test public void
+    should_build_an_expect_no_n_plus_one_selects_annotation_with_the_default_threshold() throws NoSuchMethodException {
+
+        // WHEN
+        ExpectNoNPlusOneSelects expectNoNPlusOneSelects = SqlAnnotationBuilder.expectNoNPlusOneSelects();
+
+        // THEN
+        assertThat(expectNoNPlusOneSelects.annotationType()).isEqualTo(ExpectNoNPlusOneSelects.class);
+        Object defaultThreshold = ExpectNoNPlusOneSelects.class.getMethod("threshold").getDefaultValue();
+        assertThat(expectNoNPlusOneSelects.threshold()).isEqualTo(defaultThreshold);
+        assertThat(expectNoNPlusOneSelects.ignoredTables()).isEmpty();
+
+    }
+
+    @Test public void
+    should_build_an_expect_no_n_plus_one_selects_annotation_with_a_threshold() {
+
+        // WHEN
+        ExpectNoNPlusOneSelects expectNoNPlusOneSelects = SqlAnnotationBuilder.expectNoNPlusOneSelects(3);
+
+        // THEN
+        assertThat(expectNoNPlusOneSelects.annotationType()).isEqualTo(ExpectNoNPlusOneSelects.class);
+        assertThat(expectNoNPlusOneSelects.threshold()).isEqualTo(3);
+        assertThat(expectNoNPlusOneSelects.ignoredTables()).isEmpty();
+
+    }
+
+    @Test public void
+    should_build_an_expect_no_n_plus_one_selects_annotation_with_ignored_tables() {
+
+        // WHEN
+        ExpectNoNPlusOneSelects expectNoNPlusOneSelects =
+                SqlAnnotationBuilder.expectNoNPlusOneSelects("SETTINGS", "QRTZ_TRIGGERS");
+
+        // THEN
+        assertThat(expectNoNPlusOneSelects.threshold()).isEqualTo(2);
+        assertThat(expectNoNPlusOneSelects.ignoredTables()).containsExactly("SETTINGS", "QRTZ_TRIGGERS");
+
+    }
+
+    @Test public void
+    should_build_an_expect_no_n_plus_one_selects_annotation_with_a_threshold_and_ignored_tables() {
+
+        // WHEN
+        ExpectNoNPlusOneSelects expectNoNPlusOneSelects =
+                SqlAnnotationBuilder.expectNoNPlusOneSelects(3, "SETTINGS", "QRTZ_TRIGGERS");
+
+        // THEN
+        assertThat(expectNoNPlusOneSelects.threshold()).isEqualTo(3);
+        assertThat(expectNoNPlusOneSelects.ignoredTables()).containsExactly("SETTINGS", "QRTZ_TRIGGERS");
+
+    }
+
     public static class StringWriterFactory implements WriterFactory {
 
         @Override

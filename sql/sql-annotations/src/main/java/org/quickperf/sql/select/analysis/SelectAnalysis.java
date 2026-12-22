@@ -13,26 +13,44 @@ import org.quickperf.sql.framework.MicronautSuggestion;
 import org.quickperf.unit.Count;
 import org.quickperf.unit.NoUnit;
 
+import java.util.List;
+
 import static java.lang.System.*;
 
 public class SelectAnalysis implements PerfMeasure {
 
     private final Count selectNumber;
 
-    private final SameSelectTypesWithDifferentParamValues sameSelectTypesWithDifferentParamValues;
+    private final List<SameSelectTypesWithDifferentParamValues> selectsWithDifferentParamValues;
 
     private final Count sameSelectsNumber;
 
+    /**
+     * A SELECT and the number of different parameter values it is executed with.
+     */
     public static class SameSelectTypesWithDifferentParamValues {
 
-        private final boolean value;
+        static final SameSelectTypesWithDifferentParamValues NONE = new SameSelectTypesWithDifferentParamValues("", 0);
 
-        public SameSelectTypesWithDifferentParamValues(boolean value) {
-            this.value = value;
+        private final String select;
+
+        private final int paramValuesNumber;
+
+        SameSelectTypesWithDifferentParamValues(String select, int paramValuesNumber) {
+            this.select = select;
+            this.paramValuesNumber = paramValuesNumber;
         }
 
         public boolean evaluate() {
-            return value;
+            return paramValuesNumber >= 2;
+        }
+
+        public String getSelect() {
+            return select;
+        }
+
+        public int getParamValuesNumber() {
+            return paramValuesNumber;
         }
 
         public String getSuggestionToFixIt() {
@@ -66,10 +84,10 @@ public class SelectAnalysis implements PerfMeasure {
 
     public SelectAnalysis(int selectNumber
                         , int sameSelectsNumber
-                        , boolean sameSelectTypesWithDifferentParamValues) {
+                        , List<SameSelectTypesWithDifferentParamValues> selectsWithDifferentParamValues) {
         this.selectNumber = new Count(selectNumber);
         this.sameSelectsNumber = new Count(sameSelectsNumber);
-        this.sameSelectTypesWithDifferentParamValues = new SameSelectTypesWithDifferentParamValues(sameSelectTypesWithDifferentParamValues);
+        this.selectsWithDifferentParamValues = selectsWithDifferentParamValues;
     }
 
     public Count getSelectNumber() {
@@ -80,8 +98,29 @@ public class SelectAnalysis implements PerfMeasure {
         return selectNumber.isEqualTo(sameSelectsNumber);
     }
 
+    /**
+     * @return the SELECT executed with the greatest number of different parameter values. The ones that only read tables
+     * of the Spring Batch metadata are ignored.
+     */
     public SameSelectTypesWithDifferentParamValues getSameSelectTypesWithDifferentParamValues() {
-        return sameSelectTypesWithDifferentParamValues;
+        return getSameSelectTypesWithDifferentParamValuesIgnoring();
+    }
+
+    /**
+     * @param tables the names of the tables to ignore in addition to the ones of the Spring Batch metadata
+     * @return the SELECT executed with the greatest number of different parameter values. The ones that only read ignored
+     * tables are ignored.
+     */
+    public SameSelectTypesWithDifferentParamValues getSameSelectTypesWithDifferentParamValuesIgnoring(String... tables) {
+        IgnoredTables ignoredTables = new IgnoredTables(tables);
+        SameSelectTypesWithDifferentParamValues greatest = SameSelectTypesWithDifferentParamValues.NONE;
+        for (SameSelectTypesWithDifferentParamValues select : selectsWithDifferentParamValues) {
+            if (select.getParamValuesNumber() > greatest.getParamValuesNumber()
+             && !ignoredTables.containAllTablesOf(select.getSelect())) {
+                greatest = select;
+            }
+        }
+        return greatest;
     }
 
     public boolean hasSameSelects() {

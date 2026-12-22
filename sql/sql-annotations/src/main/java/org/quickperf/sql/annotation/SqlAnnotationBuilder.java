@@ -41,10 +41,40 @@ public class SqlAnnotationBuilder {
      * @return the built annotation
      */
     public static ExpectNoNPlusOneSelects expectNoNPlusOneSelects() {
+        return expectNoNPlusOneSelects(2);
+    }
+
+    /**
+     *Allows to build {@link org.quickperf.sql.annotation.ExpectNoNPlusOneSelects} annotation.
+     *
+     * @param ignoredTables the names of the tables to ignore, in addition to the ones of the Spring Batch metadata
+     * @return the built annotation
+     */
+    public static ExpectNoNPlusOneSelects expectNoNPlusOneSelects(final String... ignoredTables) {
+        return expectNoNPlusOneSelects(2, ignoredTables);
+    }
+
+    /**
+     *Allows to build {@link org.quickperf.sql.annotation.ExpectNoNPlusOneSelects} annotation.
+     *
+     * @param threshold the number of different parameter values from which the same SELECT statement makes the test
+     *                  fail, at least 2
+     * @param ignoredTables the names of the tables to ignore, in addition to the ones of the Spring Batch metadata
+     * @return the built annotation
+     */
+    public static ExpectNoNPlusOneSelects expectNoNPlusOneSelects(final int threshold, final String... ignoredTables) {
         return new ExpectNoNPlusOneSelects() {
             @Override
             public Class<? extends Annotation> annotationType() {
                 return ExpectNoNPlusOneSelects.class;
+            }
+            @Override
+            public int threshold() {
+                return threshold;
+            }
+            @Override
+            public String[] ignoredTables() {
+                return ignoredTables.clone();
             }
         };
     }

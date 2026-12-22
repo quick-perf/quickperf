@@ -7,6 +7,7 @@ package org.quickperf.spring.springboottest;
 import org.junit.jupiter.api.Test;
 import org.quickperf.junit5.JUnit5Tests;
 import org.quickperf.junit5.JUnit5Tests.JUnit5TestsResult;
+import org.quickperf.spring.springboottest.springbatch.JobWithIgnoredTable;
 import org.quickperf.spring.springboottest.springbatch.JobWithNPlusOneSelect;
 import org.quickperf.spring.springboottest.springbatch.JobWithoutSql;
 
@@ -45,6 +46,22 @@ class SpringBootBatchTest {
 
         String errorReport = jUnit5TestsResult.getErrorReport();
         assertThat(errorReport).contains("Same SELECT types with different parameter values");
+
+    }
+
+    @Test
+    void should_not_report_the_selects_of_the_spring_batch_metadata_if_another_table_is_ignored() {
+
+        // GIVEN
+        Class<?> testClass = JobWithIgnoredTable.class;
+        JUnit5Tests jUnit5Tests = JUnit5Tests.createInstance(testClass);
+
+        // WHEN
+        JUnit5TestsResult jUnit5TestsResult = jUnit5Tests.run();
+
+        // THEN
+        assertThat(jUnit5TestsResult.getNumberOfFailures()).isZero();
+        assertThat(jUnit5TestsResult.getNumberOfSucceededTests()).isOne();
 
     }
 

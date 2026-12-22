@@ -10,6 +10,7 @@ import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
 import org.junit.Test;
 import org.quickperf.sql.SqlExecutions;
 import org.quickperf.sql.select.analysis.SelectAnalysis;
+import org.quickperf.sql.select.analysis.SelectAnalysis.SameSelectTypesWithDifferentParamValues;
 import org.quickperf.sql.select.analysis.SelectAnalysisExtractor;
 import org.quickperf.unit.Count;
 
@@ -44,6 +45,8 @@ public class SpringBatchMetadataSelectsTest {
               , "SELECT VERSION FROM BATCH_STEP_EXECUTION WHERE STEP_EXECUTION_ID = ?"
               , "SELECT SHORT_CONTEXT FROM BATCH_STEP_EXECUTION_CONTEXT WHERE STEP_EXECUTION_ID = ?"
               , "SELECT JOB_NAME FROM my_schema.BATCH_JOB_INSTANCE WHERE JOB_NAME = ?"
+              , "SELECT JOB_NAME FROM MY_APP_BATCH_JOB_INSTANCE WHERE JOB_NAME = ?"
+              , "select job_name from batch_job_instance where job_name = ?"
         };
 
         for (String select : metadataSelects) {
@@ -59,11 +62,56 @@ public class SpringBatchMetadataSelectsTest {
                 "SELECT TITLE FROM BOOK WHERE ID = ?"
               , "SELECT TITLE FROM BOOK WHERE BATCH_JOB_EXECUTION_ID = ?"
               , "SELECT STATUS FROM BATCH_JOB_REQUEST WHERE ID = ?"
+              , "SELECT TITLE FROM BOOK B JOIN BATCH_JOB_EXECUTION JE ON JE.JOB_EXECUTION_ID = B.JOB_ID WHERE B.ID = ?"
         };
 
         for (String select : otherSelects) {
             assertThat(hasNPlusOneSelect(select)).as(select).isTrue();
         }
+
+    }
+
+    @Test public void
+    should_ignore_the_spring_batch_metadata_even_if_other_tables_are_ignored() throws SQLException {
+
+        // GIVEN
+        String settingsOfAJob = "SELECT VALUE FROM SETTINGS S"
+                              + " JOIN BATCH_JOB_INSTANCE JI ON JI.JOB_NAME = S.JOB_NAME WHERE JI.JOB_INSTANCE_ID = ?";
+        SqlExecutions sqlExecutions = new SqlExecutions();
+        addExecution(sqlExecutions, LAST_STEP_EXECUTION, "step 1");
+        addExecution(sqlExecutions, LAST_STEP_EXECUTION, "step 2");
+        addExecution(sqlExecutions, settingsOfAJob, "id 1");
+        addExecution(sqlExecutions, settingsOfAJob, "id 2");
+
+        // WHEN
+        SelectAnalysis selectAnalysis = SelectAnalysisExtractor.INSTANCE.extractPerfMeasureFrom(sqlExecutions);
+
+        // THEN
+        assertThat(selectAnalysis.getSameSelectTypesWithDifferentParamValuesIgnoring("SETTINGS").evaluate()).isFalse();
+        assertThat(selectAnalysis.getSameSelectTypesWithDifferentParamValuesIgnoring("BOOK").getSelect())
+                .isEqualTo(settingsOfAJob);
+
+    }
+
+    @Test public void
+    should_not_count_the_spring_batch_metadata_with_the_selects_of_an_application_table() throws SQLException {
+
+        // GIVEN
+        SqlExecutions sqlExecutions = new SqlExecutions();
+        addExecution(sqlExecutions, LAST_STEP_EXECUTION, "step 1");
+        addExecution(sqlExecutions, "SELECT TITLE FROM BOOK WHERE ID = ?", "id 1");
+        addExecution(sqlExecutions, LAST_STEP_EXECUTION, "step 2");
+        addExecution(sqlExecutions, "SELECT TITLE FROM BOOK WHERE ID = ?", "id 2");
+        addExecution(sqlExecutions, LAST_STEP_EXECUTION, "step 3");
+
+        // WHEN
+        SelectAnalysis selectAnalysis = SelectAnalysisExtractor.INSTANCE.extractPerfMeasureFrom(sqlExecutions);
+
+        // THEN
+        SameSelectTypesWithDifferentParamValues sameSelectTypesWithDifferentParamValues =
+                selectAnalysis.getSameSelectTypesWithDifferentParamValues();
+        assertThat(sameSelectTypesWithDifferentParamValues.getSelect()).isEqualTo("SELECT TITLE FROM BOOK WHERE ID = ?");
+        assertThat(sameSelectTypesWithDifferentParamValues.getParamValuesNumber()).isEqualTo(2);
 
     }
 

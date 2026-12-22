@@ -28,6 +28,7 @@ import org.quickperf.sql.insert.MaxOfInsertsPerfIssueVerifier;
 import org.quickperf.sql.like.ContainsLikeWithLeadingWildcardExtractor;
 import org.quickperf.sql.like.HasLikeWithLeadingWildcardVerifier;
 import org.quickperf.sql.select.HasExactlySameSelectVerifier;
+import org.quickperf.sql.select.HasNPlusOneSelectsVerifier;
 import org.quickperf.sql.select.HasSameSelectTypesWithDiffParamValuesVerifier;
 import org.quickperf.sql.select.MaxOfSelectsPerfIssueVerifier;
 import org.quickperf.sql.select.SelectNumberPerfIssueVerifier;
@@ -144,7 +145,7 @@ class SqlAnnotationsConfigs {
 	static final AnnotationConfig EXPECT_NO_N_PLUS_ONE_SELECTS = new AnnotationConfig.Builder()
 			.perfRecorderClass(PersistenceSqlRecorder.class)
 			.perfMeasureExtractor(SelectAnalysisExtractor.INSTANCE)
-			.perfIssueVerifier(HasSameSelectTypesWithDiffParamValuesVerifier.INSTANCE)
+			.perfIssueVerifier(HasNPlusOneSelectsVerifier.INSTANCE)
 			.replace(DisableSameSelectTypesWithDifferentParamValues.class)
 			.build(ExpectNoNPlusOneSelects.class);
 
