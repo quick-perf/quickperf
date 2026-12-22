@@ -39,7 +39,8 @@ import java.lang.annotation.Target;
 *Params:[(2)]
 * </pre>
 *
-* @deprecated Use {@link ExpectNoNPlusOneSelects} instead.
+* @deprecated Use {@link ExpectNoNPlusOneSelects} instead. If both annotations are applied to a test, on the test method, on
+* the class or globally, only {@link ExpectNoNPlusOneSelects} is verified, with its threshold.
 * @see EnableSameSelectTypesWithDifferentParamValues
 */
 @Deprecated

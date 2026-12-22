@@ -10,10 +10,11 @@ import org.quickperf.ExtractablePerformanceMeasure;
 import org.quickperf.sql.QueryTypeRetriever;
 import org.quickperf.sql.SqlExecution;
 import org.quickperf.sql.SqlExecutions;
+import org.quickperf.sql.select.analysis.SelectAnalysis.SameSelectTypesWithDifferentParamValues;
 
-import java.util.Arrays;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,13 +23,6 @@ public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<Sq
 
     public static final SelectAnalysisExtractor INSTANCE = new SelectAnalysisExtractor();
 
-    // The names of the other metadata tables start with one of these names: BATCH_JOB_EXECUTION_PARAMS for example
-    private static final List<String> SPRING_BATCH_METADATA_TABLES = Arrays.asList(
-            "BATCH_JOB_INSTANCE"
-          , "BATCH_JOB_EXECUTION"
-          , "BATCH_STEP_EXECUTION"
-    );
-
     private SelectAnalysisExtractor() { }
 
     @Override
@@ -36,37 +30,23 @@ public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<Sq
 
         int selectNumber = sqlExecutions.retrieveQueryNumberOfType(QueryType.SELECT);
 
-        boolean sameSelectTypesWithDifferentParamValues = false;
-
         int sameSelectsNumber = 0;
 
         SqlSelects sqlSelects = new SqlSelects();
         for (SqlExecution sqlExecution : sqlExecutions) {
             for (QueryInfo query : sqlExecution.getQueries()) {
-                if (isSelectType(query)) {
-                    String queryAsString = query.getQuery();
-                    List<Object> paramsList = QueryParamsExtractor.INSTANCE.getParamsOf(query);
-                    ParamsCalls paramsCalls = sqlSelects.get(queryAsString);
-                    if (paramsCalls == null) {
-                        sqlSelects.addNew(queryAsString, paramsList);
-                    } else if (paramsCalls.add(paramsList)) {
-                        if (!sameSelectTypesWithDifferentParamValues
-                         && !readsSpringBatchMetadata(query)) {
-                            sameSelectTypesWithDifferentParamValues = true;
-                        }
-                    } else {
-                        if (sameSelectsNumber == 0) {
-                            sameSelectsNumber = 1;
-                        }
-                        sameSelectsNumber++;
+                if (isSelectType(query) && !sqlSelects.add(query)) {
+                    if(sameSelectsNumber == 0) {
+                        sameSelectsNumber = 1;
                     }
+                    sameSelectsNumber++;
                 }
             }
         }
 
         return new SelectAnalysis(selectNumber
                                 , sameSelectsNumber
-                                , sameSelectTypesWithDifferentParamValues
+                                , sqlSelects.getSelectsWithDifferentParamValues()
         );
 
     }
@@ -76,41 +56,29 @@ public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<Sq
         return QueryType.SELECT.equals(queryType);
     }
 
-    // Spring Batch repeats these SELECTs with different parameter values for each step, partition or launch of a job:
-    // they are not N+1 selects.
-    private boolean readsSpringBatchMetadata(QueryInfo query) {
-        String sql = query.getQuery();
-        for (String table : SPRING_BATCH_METADATA_TABLES) {
-            // An application table can have a BATCH_JOB_EXECUTION_ID column
-            if (sql.contains(table) && !sql.contains(table + "_ID")) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static class SqlSelects {
 
-        private final Map<String, ParamsCalls> callsParamsByQuery = new HashMap<String, ParamsCalls>();
+        private final Map<String, Set<ParamValues>> paramValuesBySelect = new LinkedHashMap<>();
 
-        ParamsCalls get(String queryAsString) {
-            return callsParamsByQuery.get(queryAsString);
+        // Returns false if the same SELECT was already executed with the same parameter values
+        boolean add(QueryInfo query) {
+            Set<ParamValues> paramValues = paramValuesBySelect.get(query.getQuery());
+            if (paramValues == null) {
+                paramValues = new HashSet<>();
+                paramValuesBySelect.put(query.getQuery(), paramValues);
+            }
+            return paramValues.add(new ParamValues(QueryParamsExtractor.INSTANCE.getParamsOf(query)));
         }
 
-        void addNew(String queryAsString, List<Object> params) {
-            ParamsCalls paramsCalls = new ParamsCalls();
-            paramsCalls.add(params);
-            callsParamsByQuery.put(queryAsString, paramsCalls);
-        }
-
-    }
-
-    private static class ParamsCalls {
-
-        private final Set<List<Object>> paramsCalls = new HashSet<List<Object>>();
-
-        boolean add(List<Object> params) {
-            return paramsCalls.add(params);
+        List<SameSelectTypesWithDifferentParamValues> getSelectsWithDifferentParamValues() {
+            List<SameSelectTypesWithDifferentParamValues> selects = new ArrayList<>();
+            for (Map.Entry<String, Set<ParamValues>> select : paramValuesBySelect.entrySet()) {
+                int paramValuesNumber = select.getValue().size();
+                if (paramValuesNumber > 1) {
+                    selects.add(new SameSelectTypesWithDifferentParamValues(select.getKey(), paramValuesNumber));
+                }
+            }
+            return selects;
         }
 
     }

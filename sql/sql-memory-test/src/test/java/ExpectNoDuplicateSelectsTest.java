@@ -13,6 +13,8 @@ import org.quickperf.sql.annotation.*;
 
 import javax.persistence.EntityManager;
 import javax.persistence.Query;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.experimental.results.PrintableResult.testResult;
@@ -188,6 +190,39 @@ public class ExpectNoDuplicateSelectsTest {
 
         assertThat(printableResult.toString())
                 .containsOnlyOnce("[PERF] Same SELECT statements");
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    public static class DuplicateSelectsWithABinaryParam extends SqlTestBase {
+
+        @Test
+        @ExpectNoDuplicateSelects
+        public void execute_two_same_selects_with_same_binary_param() throws SQLException {
+            try (PreparedStatement statement = getConnection().prepareStatement("SELECT title FROM Book WHERE title = RAWTOHEX(?)")) {
+                for (int i = 1; i <= 2; i++) {
+                    statement.setBytes(1, new byte[]{0, 1});
+                    statement.executeQuery().close();
+                }
+            }
+        }
+
+    }
+
+    @Test public void
+    should_fail_if_duplicate_selects_with_a_binary_param() {
+
+        // GIVEN
+        Class<?> testClass = DuplicateSelectsWithABinaryParam.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isOne();
+
+        assertThat(printableResult.toString())
+                .contains("[PERF] Same SELECT statements");
 
     }
 

@@ -12,6 +12,7 @@ import org.quickperf.sql.SqlExecutions;
 import org.quickperf.sql.select.analysis.SelectAnalysis;
 import org.quickperf.sql.select.analysis.SelectAnalysisExtractor;
 
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -19,6 +20,7 @@ import java.util.List;
 
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -57,6 +59,26 @@ public class SameSelectsTest {
         // THEN
         assertThat(selectAnalysis.hasSameSelects()).isTrue();
 
+    }
+
+    @Test public void
+    should_compare_the_content_of_the_params_that_are_arrays() {
+        assertThat(hasSameSelects(new byte[]{1}, new byte[]{1})).isTrue();
+        assertThat(hasSameSelects(new byte[]{1}, new byte[]{2})).isFalse();
+    }
+
+    private static boolean hasSameSelects(byte[] id1, byte[] id2) {
+        SqlExecutions sqlExecutions = new SqlExecutions();
+        sqlExecutions.add(new ExecutionInfo(), asList(selectById(id1), selectById(id2)));
+        return SelectAnalysisExtractor.INSTANCE.extractPerfMeasureFrom(sqlExecutions).hasSameSelects();
+    }
+
+    private static QueryInfo selectById(byte[] id) {
+        ParameterSetOperation parameter = new ParameterSetOperation(
+                PreparedStatement.class.getMethods()[0], new Object[]{1, id});
+        QueryInfo query = new QueryInfo("SELECT * FROM Badge WHERE id = ?");
+        query.getParametersList().add(singletonList(parameter));
+        return query;
     }
 
 }

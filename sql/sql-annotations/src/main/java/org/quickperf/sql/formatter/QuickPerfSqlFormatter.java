@@ -40,6 +40,10 @@ public class QuickPerfSqlFormatter {
                                                         , writeIsolation);
     }
 
+    public String formatQuery(String query) {
+        return SQL_FORMATTER.formatQuery(query);
+    }
+
     private static final SqlFormatter SQL_FORMATTER = buildSqlFormatter();
 
     private static SqlFormatter buildSqlFormatter() {

@@ -12,8 +12,7 @@ import org.quickperf.sql.select.analysis.SelectAnalysis.SameSelectTypesWithDiffe
 import java.lang.annotation.Annotation;
 
 /**
- * Verifier of {@link org.quickperf.sql.annotation.ExpectNoNPlusOneSelects} and of the deprecated
- * {@link org.quickperf.sql.annotation.DisableSameSelectTypesWithDifferentParamValues}.
+ * Verifier of the deprecated {@link org.quickperf.sql.annotation.DisableSameSelectTypesWithDifferentParamValues}.
  */
 public class HasSameSelectTypesWithDiffParamValuesVerifier implements VerifiablePerformanceIssue<Annotation, SelectAnalysis> {
 

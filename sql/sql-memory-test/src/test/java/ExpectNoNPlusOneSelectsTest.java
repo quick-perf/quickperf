@@ -46,8 +46,10 @@ public class ExpectNoNPlusOneSelectsTest {
         String testResult = printableResult.toString();
         assertThat(testResult)
                 .contains("Same SELECT types with different parameter values")
+                .contains("This SELECT is executed with 2 different parameter values:")
                 .contains("JDBC roundtrips")
-                .contains("N+1");
+                .contains("N+1")
+                .contains("@ExpectNoNPlusOneSelects(threshold = 3)");
 
     }
 
@@ -193,6 +195,209 @@ public class ExpectNoNPlusOneSelectsTest {
         String testResult = printableResult.toString();
         assertThat(testResult)
                 .containsOnlyOnce("Same SELECT types with different parameter values");
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    public static class WithAThresholdOf3 extends SqlTestBase {
+
+        @Test
+        @ExpectNoNPlusOneSelects(threshold = 3)
+        public void find_two_books() {
+            findBooks(2);
+        }
+
+        @Test
+        @ExpectNoNPlusOneSelects(threshold = 3)
+        public void find_three_books() {
+            findBooks(3);
+        }
+
+        private void findBooks(int number) {
+            EntityManager em = emf.createEntityManager();
+            for (long id = 1; id <= number; id++) {
+                em.find(Book.class, id);
+            }
+        }
+
+    }
+
+    @Test public void
+    should_fail_only_from_the_threshold() {
+
+        // GIVEN
+        Class<?> testClass = WithAThresholdOf3.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isOne();
+
+        assertThat(printableResult.toString())
+                .contains("find_three_books")
+                .contains("This SELECT is executed with 3 different parameter values:")
+                .doesNotContain("find_two_books");
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    @ExpectNoNPlusOneSelects
+    public static class ThresholdOnMethod extends SqlTestBase {
+
+        @Test
+        @ExpectNoNPlusOneSelects(threshold = 3)
+        public void execute_two_same_select_types_with_two_diff_param_values() {
+            executeTwoSameSelectTypesWithTwoDiffParamValues(emf.createEntityManager());
+        }
+
+    }
+
+    @Test public void
+    the_threshold_of_the_method_should_replace_the_one_of_the_class() {
+
+        // GIVEN
+        Class<?> testClass = ThresholdOnMethod.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isZero();
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    @DisableSameSelectTypesWithDifferentParamValues
+    public static class DeprecatedAnnotationOnClassAndThresholdOnMethod extends SqlTestBase {
+
+        @Test
+        @ExpectNoNPlusOneSelects(threshold = 3)
+        public void execute_two_same_select_types_with_two_diff_param_values() {
+            executeTwoSameSelectTypesWithTwoDiffParamValues(emf.createEntityManager());
+        }
+
+    }
+
+    @Test public void
+    the_threshold_should_be_applied_if_the_deprecated_annotation_is_also_applied() {
+
+        // GIVEN
+        Class<?> testClass = DeprecatedAnnotationOnClassAndThresholdOnMethod.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isZero();
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    @ExpectNoNPlusOneSelects(threshold = 3)
+    public static class ThresholdOnClassAndDeprecatedAnnotationOnMethod extends SqlTestBase {
+
+        @Test
+        @DisableSameSelectTypesWithDifferentParamValues
+        public void execute_two_same_select_types_with_two_diff_param_values() {
+            executeTwoSameSelectTypesWithTwoDiffParamValues(emf.createEntityManager());
+        }
+
+    }
+
+    @Test public void
+    the_deprecated_annotation_should_be_ignored_even_if_it_is_on_the_method() {
+
+        // GIVEN
+        Class<?> testClass = ThresholdOnClassAndDeprecatedAnnotationOnMethod.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isZero();
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    public static class WithAThresholdOf1 extends SqlTestBase {
+
+        @Test
+        @ExpectNoNPlusOneSelects(threshold = 1)
+        public void execute_one_select() {
+            emf.createEntityManager().find(Book.class, 1L);
+        }
+
+    }
+
+    @Test public void
+    should_fail_if_the_threshold_is_lower_than_2() {
+
+        // GIVEN
+        Class<?> testClass = WithAThresholdOf1.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isOne();
+
+        assertThat(printableResult.toString())
+                .contains("[PERF] The threshold of @ExpectNoNPlusOneSelects has to be at least 2, but it is 1");
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    public static class WithAnIgnoredTable extends SqlTestBase {
+
+        @Test
+        @ExpectNoNPlusOneSelects(ignoredTables = "BOOK")
+        public void execute_two_same_select_types_with_two_diff_param_values() {
+            executeTwoSameSelectTypesWithTwoDiffParamValues(emf.createEntityManager());
+        }
+
+    }
+
+    @Test public void
+    should_pass_if_the_table_is_ignored() {
+
+        // GIVEN
+        Class<?> testClass = WithAnIgnoredTable.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isZero();
+
+    }
+
+    @RunWith(QuickPerfJUnitRunner.class)
+    @ExpectNoNPlusOneSelects(ignoredTables = "BOOK")
+    public static class IgnoredTableOnClassAndAnotherOneOnMethod extends SqlTestBase {
+
+        @Test
+        @ExpectNoNPlusOneSelects(ignoredTables = "SETTINGS")
+        public void execute_two_same_select_types_with_two_diff_param_values() {
+            executeTwoSameSelectTypesWithTwoDiffParamValues(emf.createEntityManager());
+        }
+
+    }
+
+    @Test public void
+    the_ignored_tables_of_the_method_should_replace_the_ones_of_the_class() {
+
+        // GIVEN
+        Class<?> testClass = IgnoredTableOnClassAndAnotherOneOnMethod.class;
+
+        // WHEN
+        PrintableResult printableResult = testResult(testClass);
+
+        // THEN
+        assertThat(printableResult.failureCount()).isOne();
+
+        assertThat(printableResult.toString())
+                .contains("@ExpectNoNPlusOneSelects(threshold = 3, ignoredTables = {\"SETTINGS\"}) on the test method.");
 
     }
 
