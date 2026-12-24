@@ -27,6 +27,8 @@ public class NPlusOneSelectTest {
     // The hint is given when Hibernate is on the class path
     private static final String HIBERNATE_HINT = "With Hibernate, you may fix it by using JOIN FETCH";
 
+    private static final String QUARKUS_HINT = "With Quarkus, you can write the JOIN FETCH in a Panache query";
+
     @QuarkusTest
     public static class NPlusOneSelect {
 
@@ -100,6 +102,7 @@ public class NPlusOneSelectTest {
                 .contains("You may have even more select statements with production data.")
                 .contains(N_PLUS_ONE_SELECT_HINT)
                 .contains(HIBERNATE_HINT)
+                .contains(QUARKUS_HINT)
                 .doesNotContain("With Spring Data JPA");
     }
 
@@ -109,7 +112,8 @@ public class NPlusOneSelectTest {
         assertThat(result.getFailureOf("execute_an_n_plus_one_select_in_a_service_expecting_no_n_plus_one_select"))
                 .contains("[PERF] Same SELECT types with different parameter values")
                 .contains(N_PLUS_ONE_SELECT_HINT)
-                .contains(HIBERNATE_HINT);
+                .contains(HIBERNATE_HINT)
+                .contains(QUARKUS_HINT);
     }
 
     @Test
@@ -119,7 +123,8 @@ public class NPlusOneSelectTest {
                 "execute_an_n_plus_one_select_in_a_service_disabling_same_select_types_with_different_param_values"))
                 .contains("[PERF] Same SELECT types with different parameter values")
                 .contains(N_PLUS_ONE_SELECT_HINT)
-                .contains(HIBERNATE_HINT);
+                .contains(HIBERNATE_HINT)
+                .contains(QUARKUS_HINT);
     }
 
     @Test
@@ -138,7 +143,8 @@ public class NPlusOneSelectTest {
                 .contains("[PERF] You may think that <1> select statement was sent to the database")
                 .contains("But there are in fact <3>...")
                 .contains(N_PLUS_ONE_SELECT_HINT)
-                .contains(HIBERNATE_HINT);
+                .contains(HIBERNATE_HINT)
+                .contains(QUARKUS_HINT);
         assertThat(result.getFailureOf("call_an_endpoint_executing_an_n_plus_one_select_expecting_no_n_plus_one_select"))
                 .contains("[PERF] Same SELECT types with different parameter values")
                 .contains(N_PLUS_ONE_SELECT_HINT);

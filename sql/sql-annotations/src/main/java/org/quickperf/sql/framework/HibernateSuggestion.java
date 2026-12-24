@@ -30,14 +30,7 @@ public enum HibernateSuggestion implements QuickPerfSuggestion {
                     + "\t                 https://stackoverflow.com/questions/52850442/how-to-get-rid-of-n1-with-jpa-criteria-api-in-hibernate/52945771?stw=2#52945771"
                     + System.lineSeparator()
                     + "\t                 https://thorben-janssen.com/jpa-21-entity-graph-part-1-named-entity/";
-            if(ClassPath.INSTANCE.containsSpringDataJpa()) {
-                message +=  System.lineSeparator()
-                        +   System.lineSeparator()
-                        +   "\t* With Spring Data JPA, you may fix it by adding @EntityGraph(attributePaths = { \"...\" })"
-                        +   System.lineSeparator()
-                        +   "\t  on repository method: " + "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.entity-graph";
-            }
-            return message;
+            return message + nPlusOneSelectSuggestionFor(ClassPath.INSTANCE);
         }
 
     },
@@ -67,6 +60,22 @@ public enum HibernateSuggestion implements QuickPerfSuggestion {
                     + "\tUse @" + DisplaySqlOfTestMethodBody.class.getSimpleName()
                     + " or @" + DisplaySql.class.getSimpleName() + " to display JDBC executions.";
         }
-    },
+    };
+
+    // Quarkus first: its Spring Data JPA extension brings quarkus-spring-data-jpa-api, whose name matches the Spring
+    // Data JPA check, but which does not have @EntityGraph
+    static String nPlusOneSelectSuggestionFor(ClassPath classPath) {
+        if (classPath.containsQuarkusCore()) {
+            return QuarkusSuggestion.N_PLUS_ONE_SELECT.getMessage();
+        }
+        if (!classPath.containsSpringDataJpa()) {
+            return "";
+        }
+        return    System.lineSeparator()
+                + System.lineSeparator()
+                + "\t* With Spring Data JPA, you may fix it by adding @EntityGraph(attributePaths = { \"...\" })"
+                + System.lineSeparator()
+                + "\t  on repository method: " + "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.entity-graph";
+    }
 
 }

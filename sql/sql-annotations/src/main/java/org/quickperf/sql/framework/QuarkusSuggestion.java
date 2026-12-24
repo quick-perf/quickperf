@@ -9,6 +9,19 @@ import org.quickperf.sql.annotation.DisplaySqlOfTestMethodBody;
 
 public enum QuarkusSuggestion implements QuickPerfSuggestion {
 
+    N_PLUS_ONE_SELECT {
+        @Override
+        public String getMessage() {
+            return    System.lineSeparator()
+                    + System.lineSeparator()
+                    + "\t* With Quarkus, you can write the JOIN FETCH in a Panache query:"
+                    + System.lineSeparator()
+                    + "\t      find(\"from Player p left join fetch p.team\")"
+                    + System.lineSeparator()
+                    + "\t  or in the @Query of a Spring Data JPA repository";
+        }
+    },
+
     // Quarkus orders the updates unless hibernate.order_updates is set, and Hibernate 6 batches the versioned data by
     // default. Quarkus has no property to order the inserts.
     BATCHING {
