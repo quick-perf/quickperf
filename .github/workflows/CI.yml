@@ -7,8 +7,9 @@ on:
   schedule:
     - cron: '0 7 * * *'
 
+# The event is in the group: a push to master does not cancel the daily run, which also has the ref of master
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
