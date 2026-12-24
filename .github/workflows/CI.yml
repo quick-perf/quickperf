@@ -203,8 +203,9 @@ jobs:
           version: ${{ env.MVND_VERSION }}
       - name: Build
         run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml install -DskipTests
+      # Plain Maven: a later build of the same mvnd daemon sometimes skips every module, and still ends with BUILD SUCCESS
       - name: Tests
-        run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml verify -P testcontainers -f ./sql/sql-testcontainers-test/pom.xml
+        run: mvn -B -ntp --global-settings .mvn/settings.xml verify -P testcontainers -f ./sql/sql-testcontainers-test/pom.xml
       - name: Save the Maven repository
         if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -270,15 +271,16 @@ jobs:
         run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml install -DskipTests
       # clean: the build step compiled the modules, with the sources of spring/spring-boot-shared-test-sources, on JDK
       # 17, against the default Spring Boot version and the jOOQ version for JDK 17. The test steps compile them again,
-      # against the versions that the tests then use
+      # against the versions that the tests then use.
+      # Plain Maven, for the reason given in the testcontainers job
       - name: Tests on JDK ${{ matrix.java }}
         env:
           SPRING_BOOT_VERSION: ${{ matrix.spring-boot }}
-        run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml clean verify -f ./spring/junit6-spring-boot-4-test/pom.xml ${SPRING_BOOT_VERSION:+-Dspring-boot-4.version=$SPRING_BOOT_VERSION}
+        run: mvn -B -ntp --global-settings .mvn/settings.xml clean verify -f ./spring/junit6-spring-boot-4-test/pom.xml ${SPRING_BOOT_VERSION:+-Dspring-boot-4.version=$SPRING_BOOT_VERSION}
       - name: TestNG tests on JDK ${{ matrix.java }}
         env:
           SPRING_BOOT_VERSION: ${{ matrix.spring-boot }}
-        run: ${{ steps.mvnd.outputs.mvn_cmd }} --global-settings .mvn/settings.xml clean verify -f ./spring/testng-spring-boot-4-test/pom.xml ${SPRING_BOOT_VERSION:+-Dspring-boot-4.version=$SPRING_BOOT_VERSION}
+        run: mvn -B -ntp --global-settings .mvn/settings.xml clean verify -f ./spring/testng-spring-boot-4-test/pom.xml ${SPRING_BOOT_VERSION:+-Dspring-boot-4.version=$SPRING_BOOT_VERSION}
       - name: Save the Maven repository
         if: github.ref == 'refs/heads/master' && steps.maven-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
