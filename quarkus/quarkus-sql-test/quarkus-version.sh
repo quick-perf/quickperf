@@ -9,7 +9,7 @@
 #
 # Usage: bash quarkus-version.sh <a Quarkus line, such as 3.27 | latest | a version, such as 3.27.6.1>
 # A line or "latest" is resolved from Maven Central to its last final release, so that the CI tests a new micro release
-# without any change.
+# without any change. When Maven Central refuses the request, it is resolved from the local Maven repository.
 #
 # The arguments that change with the version:
 # - the JUnit generation: quarkus-junit5 and quick-perf-junit5 up to Quarkus 3.30, quarkus-junit and quick-perf-junit6
@@ -20,9 +20,23 @@ set -euo pipefail
 
 ARGUMENT=${1:?Usage: $0 <Quarkus line, such as 3.27 | latest | Quarkus version>}
 
-final_releases() {
+releases_on_maven_central() {
   curl -fsS --retry 3 https://repo.maven.apache.org/maven2/io/quarkus/platform/quarkus-bom/maven-metadata.xml \
-    | grep -oE '<version>[^<]+</version>' | sed -E 's#</?version>##g' \
+    | grep -oE '<version>[^<]+</version>' | sed -E 's#</?version>##g'
+}
+
+# Maven Central answers 429 (Too Many Requests) to some GitHub runners until the end of the job. In the CI, the local Maven
+# repository comes from the cache of the row: the job then tests the Quarkus version of the last cached run, without
+# downloading it. A row without a cache gets the one of another row with the same JDK: "latest" can then be an older line.
+# The names of the test steps give the version. The warning goes to stderr, because the CI writes stdout to GITHUB_OUTPUT
+releases_in_the_local_repository() {
+  echo "::warning::Maven Central refused the list of the Quarkus versions: using the ones of the local Maven repository" >&2
+  find ~/.m2/repository/io/quarkus/platform/quarkus-bom -name 'quarkus-bom-*.pom' \
+    | sed -E 's#^.*/quarkus-bom-(.+)\.pom$#\1#'
+}
+
+final_releases() {
+  { releases_on_maven_central || releases_in_the_local_repository; } \
     | grep -vE '(Alpha|Beta|CR|RC|M[0-9]|SNAPSHOT)' | sort -V
 }
 
@@ -39,7 +53,7 @@ case "$ARGUMENT" in
 esac
 
 if [ -z "$VERSION" ]; then
-  echo "No final release of Quarkus $ARGUMENT on Maven Central" >&2
+  echo "No final release of Quarkus $ARGUMENT on Maven Central or in the local Maven repository" >&2
   exit 1
 fi
 
