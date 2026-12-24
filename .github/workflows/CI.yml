@@ -73,7 +73,9 @@ jobs:
 
   macOS:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: macOS-latest
+    # Intel: GitHub lacks arm64 runners (macos-latest), and cancels a job that has waited 15 minutes for one:
+    # https://github.com/actions/runner-images/issues/15291
+    runs-on: macos-26-intel
     name: Java ${{ matrix.java }}
     strategy:
       matrix:
@@ -85,12 +87,14 @@ jobs:
       with:
         java-version: ${{ matrix.java }}
         distribution: temurin
+    # The key holds the architecture: the tests use a native library for it (brotli4j). Without it, the job would restore
+    # the exact cache of an arm64 runner, download the Intel library at each run, and never save it
     - name: Restore the Maven repository
       id: maven-cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.m2/repository
-        key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
+        key: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml') }}
         restore-keys: maven-${{ runner.os }}-${{ github.job }}-java-${{ matrix.java }}-
     - name: Pre-resolve the mvn-lens extension
       working-directory: .mvn

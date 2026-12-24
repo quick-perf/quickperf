@@ -16,12 +16,13 @@ runs:
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
-        RUNNER_OS_NAME: ${{ runner.os }}
+        RUNNER_PLATFORM: ${{ runner.os }}-${{ runner.arch }}
       run: |
-        case "${RUNNER_OS_NAME}" in
-          Linux)   echo "archive=maven-mvnd-${VERSION}-linux-amd64" >> $GITHUB_OUTPUT ;;
-          macOS)   echo "archive=maven-mvnd-${VERSION}-darwin-aarch64" >> $GITHUB_OUTPUT ;;
-          Windows) echo "archive=maven-mvnd-${VERSION}-windows-amd64" >> $GITHUB_OUTPUT ;;
+        case "${RUNNER_PLATFORM}" in
+          Linux-X64)   echo "archive=maven-mvnd-${VERSION}-linux-amd64" >> $GITHUB_OUTPUT ;;
+          macOS-ARM64) echo "archive=maven-mvnd-${VERSION}-darwin-aarch64" >> $GITHUB_OUTPUT ;;
+          macOS-X64)   echo "archive=maven-mvnd-${VERSION}-darwin-amd64" >> $GITHUB_OUTPUT ;;
+          Windows-X64) echo "archive=maven-mvnd-${VERSION}-windows-amd64" >> $GITHUB_OUTPUT ;;
         esac
 
     - name: Cache mvnd archive
@@ -29,7 +30,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ runner.temp }}/mvnd.zip
-        key: mvnd-v2-${{ runner.os }}-${{ inputs.version }}
+        key: mvnd-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
 
     # Failures here must not fail the job: the mvn_cmd output falls back to mvn.
     # downloads.apache.org only keeps the latest releases, so older versions
