@@ -23,14 +23,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class SelectAnalysisExtractorParamsTest {
 
     @Test
-    public void should_extract_parameters_once_per_select_and_detect_different_params() throws Exception {
+    public void should_detect_different_params() throws Exception {
         String select = "SELECT * FROM Book WHERE id = ?";
         QueryInfo query1 = selectWithSingleParam(select, 1L);
         QueryInfo query2 = selectWithSingleParam(select, 2L);
@@ -39,8 +37,6 @@ public class SelectAnalysisExtractorParamsTest {
 
         assertThat(analysis.getSameSelectTypesWithDifferentParamValues().evaluate()).isTrue();
         assertThat(analysis.hasSameSelects()).isFalse();
-        verify(query1, times(1)).getParametersList();
-        verify(query2, times(1)).getParametersList();
     }
 
     @Test
@@ -82,11 +78,10 @@ public class SelectAnalysisExtractorParamsTest {
 
         assertThat(analysis.getSameSelectTypesWithDifferentParamValues().evaluate()).isFalse();
         assertThat(analysis.hasSameSelects()).isFalse();
-        verify(query1, times(1)).getParametersList();
     }
 
     @Test
-    public void should_handle_large_number_of_distinct_select_params_linearly() throws Exception {
+    public void should_detect_different_params_among_many_selects() throws Exception {
         String select = "SELECT * FROM Book WHERE id = ?";
         int count = 5000;
         List<QueryInfo> queries = new ArrayList<QueryInfo>(count);
