@@ -20,8 +20,11 @@ class QueryParamsExtractor {
     List<Object> getParamsOf(QueryInfo query) {
 
         List<ParameterSetOperation> parameterSetOperations = retrieveParameterSetOperations(query);
+        if (parameterSetOperations.isEmpty()) {
+            return Collections.emptyList();
+        }
 
-        List<Object> paramsList = new ArrayList<>();
+        List<Object> paramsList = new ArrayList<Object>(parameterSetOperations.size());
         for (ParameterSetOperation parameterSetOperation : parameterSetOperations) {
             Object[] paramsOfThisQuery = parameterSetOperation.getArgs();
             paramsList.add(paramsOfThisQuery[1]);

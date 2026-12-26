@@ -11,11 +11,12 @@ import org.quickperf.sql.QueryTypeRetriever;
 import org.quickperf.sql.SqlExecution;
 import org.quickperf.sql.SqlExecutions;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<SqlExecutions, SelectAnalysis> {
 
@@ -43,20 +44,23 @@ public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<Sq
         for (SqlExecution sqlExecution : sqlExecutions) {
             for (QueryInfo query : sqlExecution.getQueries()) {
                 if (isSelectType(query)) {
-                    if (!sameSelectTypesWithDifferentParamValues
-                     && sqlSelects.sameSqlQueryWithDifferentParams(query)
-                     && !readsSpringBatchMetadata(query)) {
-                        sameSelectTypesWithDifferentParamValues = true;
-                    }
-                    if( sqlSelects.exactlySameSqlQueryExists(query)) {
-                        if(sameSelectsNumber == 0) {
+                    String queryAsString = query.getQuery();
+                    List<Object> paramsList = QueryParamsExtractor.INSTANCE.getParamsOf(query);
+                    ParamsCalls paramsCalls = sqlSelects.get(queryAsString);
+                    if (paramsCalls == null) {
+                        sqlSelects.addNew(queryAsString, paramsList);
+                    } else if (paramsCalls.add(paramsList)) {
+                        if (!sameSelectTypesWithDifferentParamValues
+                         && !readsSpringBatchMetadata(query)) {
+                            sameSelectTypesWithDifferentParamValues = true;
+                        }
+                    } else {
+                        if (sameSelectsNumber == 0) {
                             sameSelectsNumber = 1;
                         }
                         sameSelectsNumber++;
                     }
-                    sqlSelects.add(query);
                 }
-
             }
         }
 
@@ -87,51 +91,26 @@ public class SelectAnalysisExtractor implements ExtractablePerformanceMeasure<Sq
 
     private static class SqlSelects {
 
-        private final Map<String, ParamsCalls> callsParamsByQuery = new HashMap<>();
+        private final Map<String, ParamsCalls> callsParamsByQuery = new HashMap<String, ParamsCalls>();
 
-        void add(QueryInfo query) {
-            String queryAsString = query.getQuery();
-            ParamsCalls paramsCalls = callsParamsByQuery.get(queryAsString);
-            if (paramsCalls == null) {
-                paramsCalls = new ParamsCalls();
-            }
-            List<Object> paramsList = QueryParamsExtractor.INSTANCE.getParamsOf(query);
-            paramsCalls.addParams(paramsList);
+        ParamsCalls get(String queryAsString) {
+            return callsParamsByQuery.get(queryAsString);
+        }
+
+        void addNew(String queryAsString, List<Object> params) {
+            ParamsCalls paramsCalls = new ParamsCalls();
+            paramsCalls.add(params);
             callsParamsByQuery.put(queryAsString, paramsCalls);
         }
 
-        boolean sameSqlQueryWithDifferentParams(QueryInfo query) {
-            String queryAsString = query.getQuery();
-            ParamsCalls paramsCalls = callsParamsByQuery.get(queryAsString);
-            if (paramsCalls == null) {
-                return false;
-            }
-            List<Object> paramsList = QueryParamsExtractor.INSTANCE.getParamsOf(query);
-            return !paramsCalls.alreadySameParamsCalled(paramsList);
-        }
+    }
 
-        boolean exactlySameSqlQueryExists(QueryInfo query) {
-            String queryAsString = query.getQuery();
-            ParamsCalls paramsCalls = callsParamsByQuery.get(queryAsString);
-            if (paramsCalls == null) {
-                return false;
-            }
-            List<Object> paramsList = QueryParamsExtractor.INSTANCE.getParamsOf(query);
-            return paramsCalls.alreadySameParamsCalled(paramsList);
-        }
+    private static class ParamsCalls {
 
-        private static class ParamsCalls {
+        private final Set<List<Object>> paramsCalls = new HashSet<List<Object>>();
 
-            private final List<List<Object>> paramsCalls = new ArrayList<>();
-
-            boolean alreadySameParamsCalled(List<Object> params) {
-                return paramsCalls.contains(params);
-            }
-
-            void addParams(List<Object> params) {
-                paramsCalls.add(params);
-            }
-
+        boolean add(List<Object> params) {
+            return paramsCalls.add(params);
         }
 
     }
