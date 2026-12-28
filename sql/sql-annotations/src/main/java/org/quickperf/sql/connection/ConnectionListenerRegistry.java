@@ -29,7 +29,7 @@ import static org.quickperf.SystemProperties.TEST_CODE_EXECUTING_IN_NEW_JVM;
  *    is recording, and closes after, belongs to a background job (@Scheduled
  *    task, message listener, ...), or to another test in a parallel test
  *    suite: it would make the test fail with a connection leak that is not
- *    its own.
+ *    its own. The same goes for an UnusedConnectionListener.
  *  - The other listeners, such as the profiler of @ProfileConnection, only
  *    display the connection events, so they have no cross-test contamination
  *    detection. A connection event of a worker thread goes to each of them,
@@ -83,7 +83,8 @@ public class ConnectionListenerRegistry {
 
     // See the class comment.
     private static boolean isNotifiedByWorkerThreads(ConnectionListener connectionListener) {
-        return !(connectionListener instanceof ConnectionLeakListener);
+        return !(connectionListener instanceof ConnectionLeakListener)
+            && !(connectionListener instanceof UnusedConnectionListener);
     }
 
     /**

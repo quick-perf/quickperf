@@ -86,6 +86,21 @@ public class ConnectionListenerRegistryTest {
     }
 
     @Test public void
+    should_not_notify_an_unused_connection_listener_on_worker_threads() throws InterruptedException {
+
+        // GIVEN
+        UnusedConnectionListener unusedConnectionListener = new UnusedConnectionListener();
+        ConnectionListenerRegistry.INSTANCE.register(unusedConnectionListener);
+
+        // WHEN
+        Collection<ConnectionListener> listenersOfAWorkerThread = getConnectionListenersOfAWorkerThread();
+
+        // THEN
+        assertThat(listenersOfAWorkerThread).doesNotContain(unusedConnectionListener);
+
+    }
+
+    @Test public void
     should_not_notify_a_replaced_connection_listener_on_worker_threads() throws InterruptedException {
 
         // GIVEN: a listener never unregistered, as after a test that leaked

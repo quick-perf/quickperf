@@ -29,6 +29,10 @@ public class ClassPathTest {
 
     private static final String QUICKPERF_SQL_QUARKUS_CLASS = QuickPerfSqlQuarkus.CONNECTION_PROXYING_CLASS;
 
+    private static final String SPRING_CORE_CLASS = "org.springframework.core.SpringVersion";
+
+    private static final String SPRING_TX_CLASS = "org.springframework.transaction.PlatformTransactionManager";
+
     private ClassLoader initialContextClassLoader;
 
     @Before public void
@@ -116,6 +120,37 @@ public class ClassPathTest {
         // THEN
         assertThat(containsQuarkusCore).isTrue();
         assertThat(containsQuickPerfSqlQuarkus).isTrue();
+
+    }
+
+    @Test public void
+    should_find_spring_tx_in_a_maven_repository() {
+
+        // GIVEN
+        String springCore = "/m2/org/springframework/spring-core/6.1.6/spring-core-6.1.6.jar";
+        String springTx = "/m2/org/springframework/spring-tx/6.1.6/spring-tx-6.1.6.jar";
+        ClassLoader springCoreOnly = new ClassLoaderOfEmptyClasses(SPRING_CORE_CLASS);
+        ClassLoader springCoreAndTx = new ClassLoaderOfEmptyClasses(SPRING_CORE_CLASS, SPRING_TX_CLASS);
+        Thread.currentThread().setContextClassLoader(new ClassLoaderOfEmptyClasses());
+
+        // THEN
+        assertThat(new ClassPath(springCore, springCoreOnly).containsSpringTx()).isFalse();
+        assertThat(new ClassPath(springCore + ":" + springTx, springCoreAndTx).containsSpringTx()).isTrue();
+
+    }
+
+    @Test public void
+    should_find_spring_tx_if_only_the_context_class_loader_sees_it() {
+
+        // GIVEN
+        ClassPath classPath = new ClassPath("/app/launcher.jar", new ClassLoaderOfEmptyClasses());
+        Thread.currentThread().setContextClassLoader(new ClassLoaderOfEmptyClasses(SPRING_TX_CLASS));
+
+        // WHEN
+        boolean containsSpringTx = classPath.containsSpringTx();
+
+        // THEN
+        assertThat(containsSpringTx).isTrue();
 
     }
 

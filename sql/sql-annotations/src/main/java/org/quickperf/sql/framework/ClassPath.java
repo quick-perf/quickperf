@@ -23,6 +23,8 @@ public class ClassPath {
 
     private static final String MICRONAUT_DATA_JDBC_REPOSITORY = "io.micronaut.data.jdbc.annotation.JdbcRepository";
 
+    private static final String SPRING_TRANSACTION_MANAGER = "org.springframework.transaction.PlatformTransactionManager";
+
     private static final String PANACHE_REPOSITORY = "io.quarkus.hibernate.orm.panache.PanacheRepositoryBase";
 
     private static final String QUARKUS_CLASS = "io.quarkus.runtime.LaunchMode";
@@ -87,6 +89,12 @@ public class ClassPath {
 
     public boolean containsSpringCore() {
         return containsSpringframework() && value.contains("spring-core");
+    }
+
+    /** @return true if the test can use the transactions of Spring */
+    public boolean containsSpringTx() {
+        // Not from the name of the jar: java.class.path does not always contain it
+        return containsClass(SPRING_TRANSACTION_MANAGER);
     }
 
     private boolean containsSpringframework() {

@@ -12,6 +12,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.sql.Connection;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -89,6 +90,29 @@ public class ConnectionEventsProfilerTest {
                 + ResultSet.TYPE_FORWARD_ONLY + ", resultSetConcurrency: " + ResultSet.CONCUR_READ_ONLY + "]"
                 + System.lineSeparator();
         assertThat(outputAsString).endsWith(expectedResult);
+
+    }
+
+    @Test public void
+    should_profile_the_isolation_level_of_a_connection_without_quick_perf_proxy() throws SQLException {
+
+        // GIVEN
+        StringWriter stringWriter = new StringWriter();
+        ConnectionEventsProfiler connectionEventsProfiler
+                = buildAConnectionEventsProfiler(stringWriter);
+        connectionEventsProfiler.start();
+
+        Connection aConnection = Mockito.mock(Connection.class);
+        Mockito.when(aConnection.getTransactionIsolation()).thenReturn(Connection.TRANSACTION_READ_COMMITTED);
+
+        // WHEN
+        connectionEventsProfiler.setTransactionIsolation(aConnection, Connection.TRANSACTION_READ_COMMITTED);
+        connectionEventsProfiler.commit(aConnection);
+
+        // THEN
+        assertThat(stringWriter.toString())
+                .contains("setTransactionIsolation(int level) [level: 2 (transaction_read_committed)]")
+                .contains("commit() [isolation: transaction_read_committed]");
 
     }
 
