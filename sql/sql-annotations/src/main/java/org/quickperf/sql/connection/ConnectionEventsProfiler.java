@@ -407,8 +407,14 @@ public class ConnectionEventsProfiler extends ConnectionListener {
     }
 
     private String extractTransactionIsolationOf(Connection connection) {
+        Connection connectionToRead = connection;
+        if (connection instanceof QuickPerfDatabaseConnection) {
+            // Reading the level from the QuickPerf proxy would mark the connection as used. @ProfileConnection would
+            // then hide an unused connection from @ExpectAllConnectionsUsed.
+            connectionToRead = ((QuickPerfDatabaseConnection) connection).delegate;
+        }
         try {
-            int transactionIsolation = connection.getTransactionIsolation();
+            int transactionIsolation = connectionToRead.getTransactionIsolation();
             return formatTransactionIsolationAsString(transactionIsolation);
         } catch (SQLException sqlException) {
             return "";

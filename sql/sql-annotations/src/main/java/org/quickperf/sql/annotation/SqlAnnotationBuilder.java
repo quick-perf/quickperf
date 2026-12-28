@@ -572,6 +572,20 @@ public class SqlAnnotationBuilder {
     }
 
     /**
+     *Allows to build {@link org.quickperf.sql.annotation.ExpectAllConnectionsUsed} annotation.
+     *
+     * @return the built annotation
+     */
+    public static ExpectAllConnectionsUsed expectAllConnectionsUsed() {
+        return new ExpectAllConnectionsUsed() {
+            @Override
+            public Class<? extends Annotation> annotationType() {
+                return ExpectAllConnectionsUsed.class;
+            }
+        };
+    }
+
+    /**
      *Allows to build {@link org.quickperf.sql.annotation.AnalyzeSql} annotation.
      *
      * @param writerFactoryClass the class building the writer of the SQL report, for example

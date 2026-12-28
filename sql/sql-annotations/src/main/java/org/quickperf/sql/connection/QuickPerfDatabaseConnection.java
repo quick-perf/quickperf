@@ -5,19 +5,37 @@
 package org.quickperf.sql.connection;
 
 import java.sql.*;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.Executor;
 
 public class QuickPerfDatabaseConnection implements Connection {
 
-    private final Connection delegate;
+    // In the toString() of a connection of LazyConnectionDataSourceProxy or TransactionAwareDataSourceProxy that has not
+    // taken its target connection. The complete texts of Spring: a connection taken from a pool can also name its data
+    // source. The older versions of Spring write two spaces before "from".
+    private static final List<String> SPRING_CONNECTIONS_WITHOUT_TARGET = Arrays.asList(
+              "Lazy Connection proxy for target DataSource ["
+            , "Transaction-aware proxy for target Connection from DataSource ["
+            , "Transaction-aware proxy for target Connection  from DataSource ["
+    );
+
+    final Connection delegate;
 
     private Collection<ConnectionListener> connectionListeners;
 
     // Written by the thread closing the connection, which can be another one than the thread of the test
     private volatile boolean closeCalled;
+
+    // Written by the thread using the connection, which can also be another one
+    private volatile boolean used;
+
+    // Reading the isolation level, the catalog or the schema is a use if no commit or rollback follows: Spring can take
+    // a connection just for that. jOOQ and Hibernate can read one of them in each transaction, even without SQL.
+    private volatile boolean propertyReadOutsideTransaction;
 
     private QuickPerfDatabaseConnection(Connection connection) {
         this.delegate = connection;
@@ -44,6 +62,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public Statement createStatement() throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createStatement(this);
         }
@@ -52,6 +71,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public PreparedStatement prepareStatement(String sql) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareStatement(this, sql);
         }
@@ -60,6 +80,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public CallableStatement prepareCall(String sql) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareCall(this, sql);
         }
@@ -89,6 +110,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public void commit() throws SQLException {
+        propertyReadOutsideTransaction = false;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.commit(this);
         }
@@ -97,6 +119,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public void rollback() throws SQLException {
+        propertyReadOutsideTransaction = false;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.rollback(this);
         }
@@ -106,10 +129,14 @@ public class QuickPerfDatabaseConnection implements Connection {
     @Override
     public void close() throws SQLException {
         closeCalled = true;
-        for (ConnectionListener connectionListener : connectionListeners) {
-            connectionListener.close(this);
+        try {
+            for (ConnectionListener connectionListener : connectionListeners) {
+                connectionListener.close(this);
+            }
+        } finally {
+            // Even if a listener fails, the connection must go back to the pool
+            delegate.close();
         }
-        delegate.close();
     }
 
     @Override
@@ -125,8 +152,28 @@ public class QuickPerfDatabaseConnection implements Connection {
         return closeCalled;
     }
 
+    boolean isUnused() {
+        return !used && !propertyReadOutsideTransaction && !isASpringConnectionWithoutTarget();
+    }
+
+    private boolean isASpringConnectionWithoutTarget() {
+        try {
+            String description = delegate.toString();
+            for (String springConnectionWithoutTarget : SPRING_CONNECTIONS_WITHOUT_TARGET) {
+                if (description.contains(springConnectionWithoutTarget)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (RuntimeException e) {
+            // The toString() of a driver or of a connection pool can fail
+            return false;
+        }
+    }
+
     @Override
     public DatabaseMetaData getMetaData() throws SQLException {
+        used = true;
         return delegate.getMetaData();
     }
 
@@ -153,6 +200,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public String getCatalog() throws SQLException {
+        propertyReadOutsideTransaction = true;
         return delegate.getCatalog();
     }
 
@@ -166,6 +214,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public int getTransactionIsolation() throws SQLException {
+        propertyReadOutsideTransaction = true;
         return delegate.getTransactionIsolation();
     }
 
@@ -184,6 +233,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public Statement createStatement(int resultSetType, int resultSetConcurrency) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createStatement(this, resultSetType, resultSetConcurrency);
         }
@@ -192,6 +242,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public PreparedStatement prepareStatement(String sql, int resultSetType, int resultSetConcurrency) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareStatement(this, sql, resultSetType, resultSetConcurrency);
         }
@@ -200,6 +251,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public CallableStatement prepareCall(String sql, int resultSetType, int resultSetConcurrency) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareCall(this, sql, resultSetType, resultSetConcurrency);
         }
@@ -267,6 +319,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public Statement createStatement(int resultSetType, int resultSetConcurrency, int resultSetHoldability) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createStatement(this, resultSetType, resultSetConcurrency, resultSetHoldability);
         }
@@ -275,6 +328,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public PreparedStatement prepareStatement(String sql, int resultSetType, int resultSetConcurrency, int resultSetHoldability) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareStatement(this, sql, resultSetType, resultSetConcurrency, resultSetHoldability);
         }
@@ -283,6 +337,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public CallableStatement prepareCall(String sql, int resultSetType, int resultSetConcurrency, int resultSetHoldability) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareCall(this, sql, resultSetType, resultSetConcurrency, resultSetHoldability);
         }
@@ -291,6 +346,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public PreparedStatement prepareStatement(String sql, int autoGeneratedKeys) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareStatement(this, sql, autoGeneratedKeys);
         }
@@ -299,6 +355,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public PreparedStatement prepareStatement(String sql, int[] columnIndexes) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareStatement(this, sql, columnIndexes);
         }
@@ -307,6 +364,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public PreparedStatement prepareStatement(String sql, String[] columnNames) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.prepareStatement(this, sql, columnNames);
         }
@@ -315,6 +373,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public Clob createClob() throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createClob(this);
         }
@@ -323,6 +382,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public Blob createBlob() throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createBlob(this);
         }
@@ -331,6 +391,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public NClob createNClob() throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createNClob(this);
         }
@@ -339,6 +400,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public SQLXML createSQLXML() throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createSQLXML(this);
         }
@@ -347,6 +409,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public boolean isValid(int timeout) throws SQLException {
+        used = true;
         return delegate.isValid(timeout);
     }
 
@@ -378,6 +441,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public Array createArrayOf(String typeName, Object[] elements) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createArrayOf(this, typeName, elements);
         }
@@ -386,6 +450,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public Struct createStruct(String typeName, Object[] attributes) throws SQLException {
+        used = true;
         for (ConnectionListener connectionListener : connectionListeners) {
             connectionListener.createStruct(this, typeName, attributes);
         }
@@ -402,6 +467,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public String getSchema() throws SQLException {
+        propertyReadOutsideTransaction = true;
         return delegate.getSchema();
     }
 
@@ -428,6 +494,7 @@ public class QuickPerfDatabaseConnection implements Connection {
 
     @Override
     public <T> T unwrap(Class<T> iface) throws SQLException {
+        used = true;
         return delegate.unwrap(iface);
     }
 

@@ -142,6 +142,17 @@ public class SqlAnnotationBuilderTest {
 
     }
 
+    @Test public void
+    should_build_an_expect_all_connections_used_annotation() {
+
+        // WHEN
+        ExpectAllConnectionsUsed expectAllConnectionsUsed = SqlAnnotationBuilder.expectAllConnectionsUsed();
+
+        // THEN
+        assertThat(expectAllConnectionsUsed.annotationType()).isEqualTo(ExpectAllConnectionsUsed.class);
+
+    }
+
     private static Object defaultValueOf(String attribute) throws NoSuchMethodException {
         return ExpectJdbcBatching.class.getMethod(attribute).getDefaultValue();
     }

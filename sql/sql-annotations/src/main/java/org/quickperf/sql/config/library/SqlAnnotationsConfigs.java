@@ -16,6 +16,8 @@ import org.quickperf.sql.connection.ConnectionLeakListener;
 import org.quickperf.sql.connection.ConnectionLeakVerifier;
 import org.quickperf.sql.connection.TestConnectionProfiler;
 import org.quickperf.sql.connection.ProfilingParamsExtractor;
+import org.quickperf.sql.connection.UnusedConnectionListener;
+import org.quickperf.sql.connection.UnusedConnectionVerifier;
 import org.quickperf.sql.delete.DeleteCountMeasureExtractor;
 import org.quickperf.sql.delete.MaxOfDeletesPerfIssueVerifier;
 import org.quickperf.sql.delete.NumberOfSqlDeletePerfIssueVerifier;
@@ -275,6 +277,15 @@ class SqlAnnotationsConfigs {
 			.perfRecorderClass(ConnectionLeakListener.class)
 			.perfIssueVerifier(ConnectionLeakVerifier.INSTANCE)
 			.build(ExpectNoConnectionLeak.class);
+
+	static final AnnotationConfig EXPECT_ALL_CONNECTIONS_USED = new AnnotationConfig.Builder()
+			.perfRecorderClass(UnusedConnectionListener.class)
+			.perfIssueVerifier(UnusedConnectionVerifier.INSTANCE)
+			.build(ExpectAllConnectionsUsed.class);
+
+	static final AnnotationConfig ALLOW_UNUSED_CONNECTIONS = new AnnotationConfig.Builder()
+			.cancelBehaviorOf(ExpectAllConnectionsUsed.class)
+			.build(AllowUnusedConnections.class);
 
 	static final AnnotationConfig PROFILE_CONNECTION = new AnnotationConfig.Builder()
 			.perfRecorderParamsExtractorFromAnnot(new ProfilingParamsExtractor())
