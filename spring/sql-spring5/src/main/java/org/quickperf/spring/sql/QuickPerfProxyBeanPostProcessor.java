@@ -4,6 +4,7 @@
  */
 package org.quickperf.spring.sql;
 
+import net.ttddyy.dsproxy.support.ProxyDataSource;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder;
@@ -59,6 +60,7 @@ public class QuickPerfProxyBeanPostProcessor implements BeanPostProcessor, Prior
             DataSource dataSource = (DataSource) bean;
             if (isAlreadyProxied(dataSource)) {
                 proxyReadOnlyDataSourcesAlong(dataSource);
+                addWebRequestListenerToAProxyBuiltByTheUser(dataSource);
                 return bean;
             }
             return proxy(dataSource, true);
@@ -86,6 +88,19 @@ public class QuickPerfProxyBeanPostProcessor implements BeanPostProcessor, Prior
         }
     }
 
+    // Users can build the QuickPerf proxy themselves, by calling QuickPerfSqlDataSourceBuilder in a DataSource bean
+    // method. This class then keeps their proxy and does not build another one. The builder does not depend on Spring, so
+    // their proxy has no WebRequestListener: it is added here. Without it, @ExpectJdbcBatching would count the SQL
+    // statements of two web requests together.
+    // Two beans can reach the same proxy, such as the proxy itself and a LazyConnectionDataSourceProxy around it. The
+    // proxy then has two listeners, which changes nothing: both give the same web request.
+    private void addWebRequestListenerToAProxyBuiltByTheUser(DataSource dataSource) {
+        DataSource quickPerfProxy = quickPerfProxyReachedFrom(dataSource);
+        if (quickPerfProxy instanceof QuickPerfProxyDataSource) {
+            ((QuickPerfProxyDataSource) quickPerfProxy).addListener(new WebRequestListener());
+        }
+    }
+
     // Proxied in place so read-only queries are recorded once; a failure leaves it untouched. The setter
     // takes a DataSource, so an interface proxy is enough and also works when the class is final.
     private void proxyReadOnlyDataSourceOf(DataSource dataSource) {
@@ -110,14 +125,18 @@ public class QuickPerfProxyBeanPostProcessor implements BeanPostProcessor, Prior
     // record every query twice. Skipping the delegating bean still records the queries: they go
     // through the proxied delegate.
     private boolean isAlreadyProxied(DataSource dataSource) {
+        return quickPerfProxyReachedFrom(dataSource) != null;
+    }
+
+    private DataSource quickPerfProxyReachedFrom(DataSource dataSource) {
         DataSource currentDataSource = dataSource;
         for (int depth = 0; currentDataSource != null && depth < MAX_DELEGATION_DEPTH; depth++) {
             if (isAQuickPerfProxy(currentDataSource)) {
-                return true;
+                return currentDataSource;
             }
             currentDataSource = targetDataSourceOf(currentDataSource);
         }
-        return false;
+        return null;
     }
 
     // Built by this post-processor, or with QuickPerfSqlDataSourceBuilder, for example in a
@@ -156,9 +175,12 @@ public class QuickPerfProxyBeanPostProcessor implements BeanPostProcessor, Prior
         private final DataSource datasourceProxy;
 
         public ProxyDataSourceInterceptor(final DataSource dataSource) {
-            this.datasourceProxy =
+            ProxyDataSource proxyDataSource =
                     QuickPerfSqlDataSourceBuilder.aDataSourceBuilder()
                     .buildProxy(dataSource);
+            // For a proxy built by the user, see addWebRequestListenerToAProxyBuiltByTheUser
+            proxyDataSource.addListener(new WebRequestListener());
+            this.datasourceProxy = proxyDataSource;
         }
 
         @Override

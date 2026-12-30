@@ -5,6 +5,7 @@
 package org.quickperf.quarkus.sql;
 
 import org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder;
+import org.quickperf.sql.config.library.QuickPerfProxyDataSource;
 
 import java.sql.Connection;
 
@@ -29,10 +30,22 @@ import java.sql.Connection;
  */
 public final class QuickPerfConnections {
 
+    // Wraps no data source: it only proxies the connections of the pool
+    private static final QuickPerfProxyDataSource PROXY_DATA_SOURCE = buildProxyDataSource();
+
     private QuickPerfConnections() { }
 
+    private static QuickPerfProxyDataSource buildProxyDataSource() {
+        QuickPerfProxyDataSource proxyDataSource =
+                (QuickPerfProxyDataSource) QuickPerfSqlDataSourceBuilder.aDataSourceBuilder().buildProxy(null);
+        if (HttpRequestListener.canFindTheRequests()) {
+            proxyDataSource.addListener(new HttpRequestListener());
+        }
+        return proxyDataSource;
+    }
+
     public static Connection proxy(Connection connection) {
-        return QuickPerfSqlDataSourceBuilder.proxyConnection(connection);
+        return PROXY_DATA_SOURCE.proxy(connection);
     }
 
 }

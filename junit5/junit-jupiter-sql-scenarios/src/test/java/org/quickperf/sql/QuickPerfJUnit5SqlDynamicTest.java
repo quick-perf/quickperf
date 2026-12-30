@@ -120,6 +120,8 @@ public class QuickPerfJUnit5SqlDynamicTest {
                     insertStatement.setLong(1, 1000);
                     insertStatement.setString(2, "Book title");
                     insertStatement.executeUpdate();
+                    insertStatement.setLong(1, 1100);
+                    insertStatement.executeUpdate();
                 }
             }));
             dynamicTests.add(DynamicTest.dynamicTest("Inserts in batch", () -> {

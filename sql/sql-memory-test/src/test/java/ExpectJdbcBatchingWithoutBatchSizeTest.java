@@ -124,18 +124,13 @@ public class ExpectJdbcBatchingWithoutBatchSizeTest {
     }
 
     @Test public void
-    should_fail_with_one_insert_and_no_batch_mode() {
+    should_pass_with_one_insert_and_no_batch_mode() {
 
         Class<?> testClass = AClassHavingAMethodAnnotatedWithExpectJdbcBatchingAndExecutingOneInsertNotBatched.class;
 
         PrintableResult testResult = testResult(testClass);
 
-        assertThat(testResult.failureCount()).isOne();
-
-        String testReport = testResult.toString();
-        assertThat(testReport)
-                .contains("JDBC batching is disabled.")
-                .contains("hibernate.jdbc.batch_size");
+        assertThat(testResult.failureCount()).isZero();
 
     }
 

@@ -5,6 +5,7 @@
 package org.quickperf.sql.select.analysis;
 
 import org.junit.Test;
+import org.quickperf.sql.IgnoredTables;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,7 +53,7 @@ public class IgnoredTablesTest {
     }
 
     private static boolean isIgnored(String select, String... ignoredTables) {
-        return new IgnoredTables(ignoredTables).containAllTablesOf(select);
+        return new IgnoredTables(ignoredTables).containAll(SelectedTables.of(select));
     }
 
 }

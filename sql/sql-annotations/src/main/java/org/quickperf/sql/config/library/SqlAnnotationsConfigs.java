@@ -178,6 +178,10 @@ class SqlAnnotationsConfigs {
             .perfIssueVerifier(SqlStatementBatchVerifier.INSTANCE)
             .build(ExpectJdbcBatching.class);
 
+    static final AnnotationConfig ALLOW_JDBC_BATCHING_DISABLED = new AnnotationConfig.Builder()
+            .cancelBehaviorOf(ExpectJdbcBatching.class)
+            .build(AllowJdbcBatchingDisabled.class);
+
     static final AnnotationConfig NUMBER_OF_SQL_DELETE = new AnnotationConfig.Builder()
             .perfRecorderClass(PersistenceSqlRecorder.class)
             .perfMeasureExtractor(DeleteCountMeasureExtractor.INSTANCE)

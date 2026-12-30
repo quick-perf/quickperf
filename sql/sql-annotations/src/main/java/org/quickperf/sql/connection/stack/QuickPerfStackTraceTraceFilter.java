@@ -4,7 +4,6 @@
  */
 package org.quickperf.sql.connection.stack;
 
-import org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder;
 import org.quickperf.sql.config.library.QuickPerfProxyDataSource;
 import org.quickperf.sql.connection.TestConnectionProfiler;
 import org.quickperf.sql.framework.quickperf.QuickPerfSqlQuarkus;
@@ -39,15 +38,11 @@ public class QuickPerfStackTraceTraceFilter implements StackTraceFilter {
         return 0;
     }
 
-    // A connection proxied by QuickPerfSqlDataSourceBuilder.proxyConnection(Connection), possibly called by the
-    // Quarkus extension, reports that it is obtained from this method.
     // Only the class of the Quarkus extension proxying the connections of the Agroal pool, matched by name because the
     // extension is not a dependency of this module: another class of its package, such as a test class, can call the
     // connection.
     private static boolean isAnElementOfAConnectionProxying(StackTraceElement stackElement) {
-        String className = stackElement.getClassName();
-        return className.equals(QuickPerfSqlDataSourceBuilder.class.getName())
-            || className.equals(QuickPerfSqlQuarkus.CONNECTION_PROXYING_CLASS);
+        return stackElement.getClassName().equals(QuickPerfSqlQuarkus.CONNECTION_PROXYING_CLASS);
     }
 
     // With nested QuickPerf proxies, the inner proxy reports the connection events.

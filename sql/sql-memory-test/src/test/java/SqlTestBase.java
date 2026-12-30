@@ -50,7 +50,11 @@ public class SqlTestBase {
         Properties hibernateProperties = getHibernateProperties();
         return aPersistenceUnitInfo().build(proxyDataSource
                                           , hibernateProperties
-                                          , Book.class);
+                                          , getPersistentClasses());
+    }
+
+    Class<?>[] getPersistentClasses() {
+        return new Class<?>[] {Book.class};
     }
 
     Properties getHibernateProperties() {

@@ -67,6 +67,21 @@
         </dependency>
 
         <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+            <version>${spring5-version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- For the mock of a web request -->
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>javax.servlet-api</artifactId>
+            <version>4.0.1</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
             <groupId>org.quickperf</groupId>
             <artifactId>quick-perf-junit4-spring-base-tests</artifactId>
             <version>1.2.1-SNAPSHOT</version>

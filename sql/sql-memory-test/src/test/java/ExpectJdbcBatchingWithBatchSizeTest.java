@@ -227,7 +227,8 @@ public class ExpectJdbcBatchingWithBatchSizeTest {
 
         String testReport = printableResult.toString();
         assertThat(testReport)
-                .contains("[PERF] Expected batch size <30> but is <0>.")
+                .contains("[PERF] Expected batch size <30> but is <0>. Not batched:" + System.lineSeparator()
+                        + "\t* INSERT INTO Book (id,title) VALUES (?, ?)")
                 .doesNotContain("hibernate.jdbc.batch_size");
 
     }
@@ -276,7 +277,11 @@ public class ExpectJdbcBatchingWithBatchSizeTest {
         assertThat(printableResult.failureCount()).isOne();
 
         String testReport = printableResult.toString();
-        assertThat(testReport).contains("[PERF] Expected batch size <30> but is <0>.");
+        assertThat(testReport)
+                .contains("[PERF] Expected batch size <30> but is <0>. Not batched:" + System.lineSeparator()
+                        + "\t* INSERT INTO Book (id,title) VALUES (?, ?)")
+                // The INSERT of Hibernate is batched
+                .doesNotContain("insert into Book");
 
     }
 

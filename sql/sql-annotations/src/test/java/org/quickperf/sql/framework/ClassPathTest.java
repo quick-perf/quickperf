@@ -120,6 +120,41 @@ public class ClassPathTest {
     }
 
     @Test public void
+    should_find_a_jpa_repository_of_spring_data_or_of_micronaut_data_only_if_its_class_exists() {
+
+        // GIVEN
+        // The transactions of Micronaut Data, without its repositories
+        String jar = "/m2/io/micronaut/data/micronaut-data-tx-hibernate/4.7.1/micronaut-data-tx-hibernate-4.7.1.jar";
+        ClassLoader springData = new ClassLoaderOfEmptyClasses("org.springframework.data.jpa.repository.JpaRepository");
+        ClassLoader micronautData = new ClassLoaderOfEmptyClasses("io.micronaut.data.jpa.repository.JpaRepository");
+        Thread.currentThread().setContextClassLoader(new ClassLoaderOfEmptyClasses());
+
+        // THEN
+        assertThat(new ClassPath(jar, springData).containsJpaRepository()).isTrue();
+        assertThat(new ClassPath(jar, micronautData).containsJpaRepository()).isTrue();
+        assertThat(new ClassPath(jar, new ClassLoaderOfEmptyClasses(HIBERNATE_CLASS)).containsJpaRepository()).isFalse();
+
+    }
+
+    @Test public void
+    should_find_a_jdbc_repository_only_if_its_save_all_method_can_use_a_jdbc_batch() {
+
+        // GIVEN
+        String jar = "/m2/a.jar";
+        ClassLoader springDataJdbc2 = new ClassLoaderOfEmptyClasses("org.springframework.data.jdbc.repository.config.EnableJdbcRepositories");
+        ClassLoader springDataJdbc3 = new ClassLoaderOfEmptyClasses("org.springframework.data.jdbc.repository.config.EnableJdbcRepositories"
+                                                                  , "org.springframework.data.jdbc.core.convert.QueryMapper");
+        ClassLoader micronautData = new ClassLoaderOfEmptyClasses("io.micronaut.data.jdbc.annotation.JdbcRepository");
+        Thread.currentThread().setContextClassLoader(new ClassLoaderOfEmptyClasses());
+
+        // THEN
+        assertThat(new ClassPath(jar, springDataJdbc2).containsJdbcRepository()).isFalse();
+        assertThat(new ClassPath(jar, springDataJdbc3).containsJdbcRepository()).isTrue();
+        assertThat(new ClassPath(jar, micronautData).containsJdbcRepository()).isTrue();
+
+    }
+
+    @Test public void
     should_not_find_quick_perf_sql_quarkus_if_neither_java_class_path_nor_a_class_loader_has_it() {
 
         // GIVEN
