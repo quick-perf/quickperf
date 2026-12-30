@@ -42,7 +42,10 @@ public class QuickPerfJUnitRunner extends BlockJUnit4ClassRunner {
 
     private final QuickPerfConfigs quickPerfConfigs = QuickPerfConfigsLoader.INSTANCE.loadQuickPerfConfigs();
 
-    private TestExecutionContext testExecutionContext;
+    // JUnit calls methodInvoker, withBefores and withAfters one after the other, on the thread executing the test. When
+    // the test methods of a class are executed in parallel, several threads call them on this runner at the same time:
+    // with a context shared by the threads, a test could be evaluated with the annotations of another test.
+    private final ThreadLocal<TestExecutionContext> testExecutionContextOfCurrentThread = new ThreadLocal<>();
 
     /**
      * Creates the runner of a test class. JUnit calls this constructor for a test class annotated with
@@ -93,9 +96,10 @@ public class QuickPerfJUnitRunner extends BlockJUnit4ClassRunner {
 
         int runnerAllocationOffset = findJUnit4AllocationOffset();
 
-        testExecutionContext = TestExecutionContext.buildFrom(quickPerfConfigs
-                                                            , testMethod
-                                                            , runnerAllocationOffset);
+        TestExecutionContext testExecutionContext = TestExecutionContext.buildFrom(quickPerfConfigs
+                                                                                 , testMethod
+                                                                                 , runnerAllocationOffset);
+        testExecutionContextOfCurrentThread.set(testExecutionContext);
 
         if(testExecutionContext.isQuickPerfDisabled()) {
             return new TestThreadMarkingStatement(super.methodInvoker(frameworkMethod, test));
@@ -137,6 +141,8 @@ public class QuickPerfJUnitRunner extends BlockJUnit4ClassRunner {
     @Override
     public Statement withBefores(FrameworkMethod frameworkMethod, Object testInstance, Statement statement) {
 
+        TestExecutionContext testExecutionContext = testExecutionContextOfCurrentThread.get();
+
         if (       SystemProperties.TEST_CODE_EXECUTING_IN_NEW_JVM.evaluate()
                 || testExecutionContext.testExecutionUsesOneJVM()
                 || testExecutionContext.isQuickPerfDisabled()
@@ -151,6 +157,8 @@ public class QuickPerfJUnitRunner extends BlockJUnit4ClassRunner {
     @Override
     public Statement withAfters(FrameworkMethod frameworkMethod, Object testInstance, Statement statement) {
         Statement junitAfters = super.withAfters(frameworkMethod, testInstance, statement);
+        TestExecutionContext testExecutionContext = testExecutionContextOfCurrentThread.get();
+        testExecutionContextOfCurrentThread.remove();
         if(SystemProperties.TEST_CODE_EXECUTING_IN_NEW_JVM.evaluate()) {
             return new TestMethodCompletionResettingStatement(junitAfters);
         }
