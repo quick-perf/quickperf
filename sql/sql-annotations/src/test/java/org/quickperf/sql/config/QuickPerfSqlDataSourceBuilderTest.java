@@ -6,6 +6,8 @@ package org.quickperf.sql.config;
 
 import net.ttddyy.dsproxy.ExecutionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
+import net.ttddyy.dsproxy.listener.NoOpQueryExecutionListener;
+import net.ttddyy.dsproxy.support.ProxyDataSource;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -13,6 +15,7 @@ import org.quickperf.TestExecutionContext;
 import org.quickperf.perfrecording.PerfRecord;
 import org.quickperf.sql.SqlRecorder;
 import org.quickperf.sql.SqlRecorderRegistry;
+import org.quickperf.sql.config.library.QuickPerfProxyDataSource;
 import org.quickperf.sql.connection.ConnectionListener;
 import org.quickperf.sql.connection.ConnectionListenerRegistry;
 import org.quickperf.sql.connection.QuickPerfDatabaseConnection;
@@ -32,7 +35,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyZeroInteractions;
 import static org.mockito.Mockito.when;
 import static org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder.aDataSourceBuilder;
-import static org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder.proxyConnection;
 
 public class QuickPerfSqlDataSourceBuilderTest {
 
@@ -185,6 +187,33 @@ public class QuickPerfSqlDataSourceBuilderTest {
         assertThat(executionRecorder.getQueries()).containsExactly("select 1");
         verify(connectionListener, times(1)).theDatasourceGetsTheConnection(any(Connection.class));
 
+    }
+
+    // As a Spring context that starts while another test uses the same proxy
+    @Test public void
+    should_accept_a_new_listener_during_the_execution_of_a_statement() throws SQLException {
+
+        // GIVEN
+        final ProxyDataSource proxyDataSource = aDataSourceBuilder().buildProxy(aDataSourceHandingOver(aConnectionCreatingStatements()));
+        proxyDataSource.addListener(new NoOpQueryExecutionListener() {
+            @Override
+            public void beforeQuery(ExecutionInfo executionInfo, List<QueryInfo> queries) {
+                proxyDataSource.addListener(new NoOpQueryExecutionListener());
+            }
+        });
+
+        // WHEN
+        proxyDataSource.getConnection().createStatement().execute("select 1");
+
+        // THEN
+        assertThat(executionRecorder.getQueries()).containsExactly("select 1");
+
+    }
+
+    // As the Quarkus extension does with the connections of the Agroal pool
+    private static Connection proxyConnection(Connection connection) {
+        QuickPerfProxyDataSource proxyDataSource = (QuickPerfProxyDataSource) aDataSourceBuilder().buildProxy(null);
+        return proxyDataSource.proxy(connection);
     }
 
     private static Connection aConnectionCreatingStatements() throws SQLException {

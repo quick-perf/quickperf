@@ -7,7 +7,10 @@ package org.quickperf.sql.batch;
 import org.quickperf.issue.PerfIssue;
 import org.quickperf.issue.VerifiablePerformanceIssue;
 import org.quickperf.sql.annotation.ExpectJdbcBatching;
+import org.quickperf.sql.framework.ClassPath;
 import org.quickperf.sql.framework.JdbcSuggestion;
+
+import java.util.List;
 
 public class SqlStatementBatchVerifier implements VerifiablePerformanceIssue<ExpectJdbcBatching, SqlBatchSizes> {
 
@@ -20,66 +23,106 @@ public class SqlStatementBatchVerifier implements VerifiablePerformanceIssue<Exp
 
         int expectedBatchSize = annotation.batchSize();
 
-        int[] measuredBatchSizesAsArray = measuredSqlBatchSizes.getValue();
-
         boolean userHasGivenBatchSize = expectedBatchSize != -1;
         if (userHasGivenBatchSize) {
-            return verifyBatchSize(expectedBatchSize
-                                 , measuredBatchSizesAsArray);
+            return verifyBatchSize(expectedBatchSize, measuredSqlBatchSizes);
         }
 
-        return verifyThatInsertUpdateDeleteExecutionAreBatched(measuredBatchSizesAsArray);
+        return verifyThatStatementsAreNotSentOneByOne(measuredSqlBatchSizes);
 
     }
 
-    private PerfIssue verifyThatInsertUpdateDeleteExecutionAreBatched(int[] measuredBatchSizesAsArray) {
-        for (int measuredBatchSize : measuredBatchSizesAsArray) {
-            if (measuredBatchSize == 0) {
-                String description = "JDBC batching is disabled."
-                                   + System.lineSeparator()
-                                   + JdbcSuggestion.BATCHING.getMessage()
-                                   + System.lineSeparator()
-                                   + "";
-                return new PerfIssue(description);
+    private PerfIssue verifyThatStatementsAreNotSentOneByOne(SqlBatchSizes measuredSqlBatchSizes) {
+
+        List<StatementCount> statements = measuredSqlBatchSizes.getStatementsSentTooManyTimes();
+        if (statements.isEmpty()) {
+            return PerfIssue.NONE;
+        }
+
+        StringBuilder description = new StringBuilder();
+        boolean nothingIsBatched = largestOf(measuredSqlBatchSizes.getValue()) == 0;
+        if (nothingIsBatched) {
+            description.append("JDBC batching is disabled.")
+                       .append(System.lineSeparator())
+                       .append(JdbcSuggestion.BATCHING.getMessage())
+                       .append(System.lineSeparator())
+                       .append(System.lineSeparator());
+        }
+        description.append("The same statement is sent one by one several times:");
+        for (StatementCount statement : statements) {
+            description.append(System.lineSeparator())
+                       .append("\t* ").append(statement.getValue()).append(" times: ").append(statement.getSql());
+            for (String hint : statement.getHints(ClassPath.INSTANCE)) {
+                description.append(System.lineSeparator())
+                           .append("\t  ").append(hint);
             }
         }
+        return new PerfIssue(description.toString());
+
+    }
+
+    private PerfIssue verifyBatchSize(int expectedBatchSize, SqlBatchSizes measuredSqlBatchSizes) {
+
+        int[] measuredBatchSizes = measuredSqlBatchSizes.getValue();
+        if (measuredBatchSizes.length == 0) {
+            return PerfIssue.NONE;
+        }
+
+        // A 0 batch size means that an execution is not batched
+        if (expectedBatchSize > 0 && contains(measuredBatchSizes, 0)) {
+            return buildNotBatchedPerfIssue(expectedBatchSize, measuredSqlBatchSizes.getStatementsNotBatched());
+        }
+
+        int largestBatchSize = largestOf(measuredBatchSizes);
+        if (largestBatchSize != expectedBatchSize) {
+            return buildNotRespectedBatchSizePerfIssue(expectedBatchSize, largestBatchSize);
+        }
+
+        List<StatementCount> statements = measuredSqlBatchSizes.getStatementsSentTooManyTimes();
+        if (expectedBatchSize > 0 && !statements.isEmpty()) {
+            StatementCount statement = statements.get(0);
+            return new PerfIssue("Expected batch size <" + expectedBatchSize + ">, but the same statement was sent "
+                               + statement.getValue() + " times in a row with fewer rows: " + statement.getSql());
+        }
+
         return PerfIssue.NONE;
+
     }
 
-    private int findNumberOfBatchSizeToCheck(int[] measuredBatchSizesAsArray) {
-        if(measuredBatchSizesAsArray.length <= 1) {
-            return measuredBatchSizesAsArray.length;
-        }
-        // The last batch can contain fewer statements, but a 0 batch size means that the last execution is not batched
-        if(lastExecutionIsNotBatched(measuredBatchSizesAsArray)) {
-            return measuredBatchSizesAsArray.length;
-        }
-        return measuredBatchSizesAsArray.length - 1;
-    }
-
-    private boolean lastExecutionIsNotBatched(int[] measuredBatchSizesAsArray) {
-        int lastBatchSize = measuredBatchSizesAsArray[measuredBatchSizesAsArray.length - 1];
-        return lastBatchSize == 0;
-    }
-
-    private PerfIssue verifyBatchSize(int expectedBatchSize, int[] measuredBatchSizesAsArray) {
-        int numberOfBatchSizeToCheck = findNumberOfBatchSizeToCheck(measuredBatchSizesAsArray);
-
-        for (int i = 0; i < numberOfBatchSizeToCheck; i++) {
-            int measuredBatchSize = measuredBatchSizesAsArray[i];
-            if (measuredBatchSize != expectedBatchSize) {
-                return buildNotRespectedBatchSizePerfIssue(expectedBatchSize, measuredBatchSize);
+    private boolean contains(int[] batchSizes, int searchedBatchSize) {
+        for (int batchSize : batchSizes) {
+            if (batchSize == searchedBatchSize) {
+                return true;
             }
-
         }
-        return PerfIssue.NONE;
+        return false;
+    }
+
+    private int largestOf(int[] batchSizes) {
+        int largestBatchSize = 0;
+        for (int batchSize : batchSizes) {
+            largestBatchSize = Math.max(largestBatchSize, batchSize);
+        }
+        return largestBatchSize;
+    }
+
+    private PerfIssue buildNotBatchedPerfIssue(int expectedBatchSize, List<String> statementsNotBatched) {
+        StringBuilder description = new StringBuilder(notRespectedBatchSize(expectedBatchSize, 0));
+        description.append(" Not batched:");
+        for (String statement : statementsNotBatched) {
+            description.append(System.lineSeparator())
+                       .append("\t* ").append(statement);
+        }
+        return new PerfIssue(description.toString());
     }
 
     private PerfIssue buildNotRespectedBatchSizePerfIssue(int expectedBatchSize, int measuredBatchSize) {
-        String description
-            = "Expected batch size <" + expectedBatchSize
-            + "> but is <" + measuredBatchSize + ">.";
-        return new PerfIssue(description);
+        return new PerfIssue(notRespectedBatchSize(expectedBatchSize, measuredBatchSize));
+    }
+
+    private String notRespectedBatchSize(int expectedBatchSize, int measuredBatchSize) {
+        return "Expected batch size <" + expectedBatchSize
+             + "> but is <" + measuredBatchSize + ">.";
     }
 
 }

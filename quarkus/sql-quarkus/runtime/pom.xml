@@ -35,6 +35,12 @@
             <artifactId>quarkus-arc</artifactId>
             <scope>provided</scope>
         </dependency>
+        <!-- For HttpRequestListener. The application can be without it -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-vertx-http</artifactId>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 
     <build>

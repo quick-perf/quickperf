@@ -14,6 +14,17 @@ public class ClassPath {
 
     private static final String HIBERNATE_CLASS = "org.hibernate.Session";
 
+    private static final String SPRING_DATA_JPA_REPOSITORY = "org.springframework.data.jpa.repository.JpaRepository";
+
+    private static final String MICRONAUT_DATA_JPA_REPOSITORY = "io.micronaut.data.jpa.repository.JpaRepository";
+
+    // A class of Spring Data JDBC 3 and 4 only: the saveAll() of Spring Data JDBC 2 sends the INSERTs one by one
+    private static final String SPRING_DATA_JDBC_3 = "org.springframework.data.jdbc.core.convert.QueryMapper";
+
+    private static final String MICRONAUT_DATA_JDBC_REPOSITORY = "io.micronaut.data.jdbc.annotation.JdbcRepository";
+
+    private static final String PANACHE_REPOSITORY = "io.quarkus.hibernate.orm.panache.PanacheRepositoryBase";
+
     private static final String QUARKUS_CLASS = "io.quarkus.runtime.LaunchMode";
 
     private final String value;
@@ -35,6 +46,22 @@ public class ClassPath {
 
     public boolean containsSpringDataJpa() {
         return value.contains("spring-data-jpa");
+    }
+
+    /** @return true if the test can use a JpaRepository, which has flush(), saveAndFlush() and saveAll() */
+    public boolean containsJpaRepository() {
+        // Not from the names of the jars: micronaut-data-tx-hibernate, for example, has no repository
+        return containsClass(SPRING_DATA_JPA_REPOSITORY) || containsClass(MICRONAUT_DATA_JPA_REPOSITORY);
+    }
+
+    /** @return true if the test can use a repository without JPA whose saveAll() can use a JDBC batch, depending on the database */
+    public boolean containsJdbcRepository() {
+        return containsClass(SPRING_DATA_JDBC_3) || containsClass(MICRONAUT_DATA_JDBC_REPOSITORY);
+    }
+
+    /** @return true if the test can use Hibernate ORM with Panache, which has flush(), persistAndFlush() and persist(Iterable) */
+    public boolean containsPanache() {
+        return containsClass(PANACHE_REPOSITORY);
     }
 
     public boolean containsSpringBoot() {

@@ -28,7 +28,6 @@ public class QuarkusTestStackTraceFilterTest {
             new StackTraceElement("org.quickperf.sql.connection.ConnectionEventsProfiler", "theDatasourceGetsTheConnection", "ConnectionEventsProfiler.java", 51),
             new StackTraceElement("org.quickperf.sql.connection.QuickPerfDatabaseConnection", "theDatasourceGetsTheConnection", "QuickPerfDatabaseConnection.java", 40),
             new StackTraceElement("org.quickperf.sql.config.library.QuickPerfProxyDataSource", "proxy", "QuickPerfProxyDataSource.java", 70),
-            new StackTraceElement("org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder", "proxyConnection", "QuickPerfSqlDataSourceBuilder.java", 66),
             new StackTraceElement(QuickPerfSqlQuarkus.CONNECTION_PROXYING_CLASS, "proxy", "QuickPerfConnections.java", 42)
     };
 

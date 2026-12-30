@@ -741,7 +741,11 @@ class JUnit5ThreadingScenariosTest {
         @ExpectJdbcBatching
         @Test
         public void executes_insert_on_worker_thread_while_a_sibling_test_is_recording() throws Exception {
-            executeInsertOnWorkerThreadWhileASiblingTestIsRecording(emf);
+            // Two INSERTs, because one INSERT alone respects @ExpectJdbcBatching
+            executeOnWorkerThreadWhileRegisteredByAnotherThread(siblingTestRecordingJdbcBatching(), () -> {
+                insert(emf).run();
+                insert(emf).run();
+            });
         }
     }
 
@@ -755,13 +759,13 @@ class JUnit5ThreadingScenariosTest {
         assertThat(failure)
                 .contains("3 performance-related properties are not respected")
                 .contains(SqlExecutions.CROSS_TEST_CONTAMINATION_MESSAGE)
-                .contains("<0> but is <1>")
+                .contains("<0> but is <2>")
                 .contains("JDBC batching is disabled");
         int contaminationIndex = failure.indexOf(SqlExecutions.CROSS_TEST_CONTAMINATION_MESSAGE);
         assertThat(contaminationIndex)
                 .as("The contamination error is reported once, before the SQL and JDBC batching properties")
                 .isEqualTo(failure.lastIndexOf(SqlExecutions.CROSS_TEST_CONTAMINATION_MESSAGE))
-                .isLessThan(failure.indexOf("<0> but is <1>"))
+                .isLessThan(failure.indexOf("<0> but is <2>"))
                 .isLessThan(failure.indexOf("JDBC batching is disabled"));
         int sqlListingIndex = failure.indexOf("[JDBC QUERY EXECUTION (executeQuery, executeBatch, ...)]");
         assertThat(contaminationIndex)

@@ -26,4 +26,12 @@ public class PlayerService {
         return players.stream().map(player -> player.name + " of " + player.team.name).collect(Collectors.toList());
     }
 
+    @Transactional
+    public void addPlayer(long id) {
+        Player player = new Player();
+        player.id = id;
+        player.name = "Player " + id;
+        entityManager.persist(player);
+    }
+
 }

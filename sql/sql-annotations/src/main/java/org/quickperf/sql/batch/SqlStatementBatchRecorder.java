@@ -13,42 +13,63 @@ import org.quickperf.repository.ObjectFileRepository;
 import org.quickperf.sql.QueryTypeRetriever;
 import org.quickperf.sql.SqlRecorder;
 import org.quickperf.sql.SqlRecorderRegistry;
+import org.quickperf.sql.annotation.ExpectJdbcBatching;
 
+import java.lang.annotation.Annotation;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class SqlStatementBatchRecorder implements SqlRecorder<SqlBatchSizes> {
 
     private static final String BATCH_FILE_NAME = "ExpectJdbcBatching.ser";
 
-    // Guarded by differentBatchSizes
-    private boolean previousStatementsAreBatched = true;
-
-    // LinkedHashSet preserves insertion order, which @ExpectJdbcBatching's
-    // verifier depends on: verifyBatchSize() checks every batch except the
-    // last (so the "first batch wins" position must be the chronologically
-    // first observed batch size). A ConcurrentHashMap-backed set would
-    // iterate in hash order and silently flip the check result for cases
-    // like 70 inserts batched as [30, 30, 10] - hash order would yield
-    // [10, 30] and verifyBatchSize would compare expected 30 to measured
-    // 10. Several threads can write concurrently: the threads of the test,
-    // and the worker threads taking the fallback of SqlRecorderRegistry. The
+    // Several threads can write concurrently: the threads of the test, and
+    // the worker threads taking the fallback of SqlRecorderRegistry. The
     // synchronized wrapper makes each write atomic, and visible to the
     // assertion thread that later reads through findRecord().
     private final Set<Integer> differentBatchSizes =
             Collections.synchronizedSet(new LinkedHashSet<Integer>());
 
+    private final Set<String> statementsNotBatched =
+            Collections.synchronizedSet(new LinkedHashSet<String>());
+
+    // Replaced when the recording starts, from the attributes of @ExpectJdbcBatching
+    private volatile IgnoredStatements ignoredStatements = new IgnoredStatements();
+
+    private volatile OneByOneCounter oneByOneCounter = new OneByOneCounter(-1);
+
     // True when an insert, update or delete was recorded while the SQL could
-    // be attributed to several recording tests: the batch sizes may include
-    // executions of a sibling test. A select broadcast to several tests does
-    // not change the batch sizes.
+    // be attributed to several recording tests: the batch sizes and the counts
+    // may include executions of a sibling test. A select broadcast to several
+    // tests does not change them.
     private volatile boolean crossTestContamination;
 
     @Override
     public void startRecording(TestExecutionContext testExecutionContext) {
+        ExpectJdbcBatching expectJdbcBatching = findExpectJdbcBatchingIn(testExecutionContext);
+        if (expectJdbcBatching != null) {
+            ignoredStatements = new IgnoredStatements(expectJdbcBatching.ignoredTables());
+            oneByOneCounter = new OneByOneCounter(expectJdbcBatching.batchSize());
+        }
         SqlRecorderRegistry.INSTANCE.register(this);
+    }
+
+    private ExpectJdbcBatching findExpectJdbcBatchingIn(TestExecutionContext testExecutionContext) {
+        if (testExecutionContext == null || testExecutionContext.getPerfAnnotations() == null) {
+            return null;
+        }
+        for (Annotation annotation : testExecutionContext.getPerfAnnotations()) {
+            if (annotation instanceof ExpectJdbcBatching) {
+                return (ExpectJdbcBatching) annotation;
+            }
+        }
+        return null;
     }
 
     @Override
@@ -56,13 +77,15 @@ public class SqlStatementBatchRecorder implements SqlRecorder<SqlBatchSizes> {
         SqlRecorderRegistry.unregister(this);
         if (testExecutionContext.testExecutionUsesTwoJVMs()) {
             WorkingFolder workingFolder = testExecutionContext.getWorkingFolder();
-            saveCharacteristicsOfBatchExecutions(toIntArray(differentBatchSizes), workingFolder);
+            ObjectFileRepository objectFileRepository = ObjectFileRepository.INSTANCE;
+            objectFileRepository.save(workingFolder, BATCH_FILE_NAME, buildSqlBatchSizes());
         }
     }
 
-    private void saveCharacteristicsOfBatchExecutions(int[] batchExecutions, WorkingFolder workingFolder) {
-        ObjectFileRepository objectFileRepository = ObjectFileRepository.INSTANCE;
-        objectFileRepository.save(workingFolder, BATCH_FILE_NAME, new SqlBatchSizes(batchExecutions));
+    private SqlBatchSizes buildSqlBatchSizes() {
+        return new SqlBatchSizes(toIntArray(differentBatchSizes)
+                               , new ArrayList<>(statementsNotBatched)
+                               , oneByOneCounter.getStatementsSentTooManyTimes());
     }
 
     @Override
@@ -75,13 +98,13 @@ public class SqlStatementBatchRecorder implements SqlRecorder<SqlBatchSizes> {
                                                            , BATCH_FILE_NAME);
         }
 
-        SqlBatchSizes sqlBatchSizes = new SqlBatchSizes(toIntArray(differentBatchSizes));
+        SqlBatchSizes sqlBatchSizes = buildSqlBatchSizes();
 
-        // Read after copying the batch sizes: a thread sets the flag before
-        // adding its batch size, so the flag covers every copied batch size
-        // attributed to several tests. Single-shot per test: findRecord
-        // returns a new record on every call, so the contamination is
-        // reported once.
+        // Read after copying the batch sizes and the counts: a thread sets the
+        // flag before recording its execution, so the flag covers every copied
+        // execution attributed to several tests. Single-shot per test:
+        // findRecord returns a new record on every call, so the contamination
+        // is reported once.
         boolean crossTestContamination = this.crossTestContamination;
         this.crossTestContamination = false;
 
@@ -95,31 +118,52 @@ public class SqlStatementBatchRecorder implements SqlRecorder<SqlBatchSizes> {
 
     @Override
     public void addQueryExecution(ExecutionInfo execInfo, List<QueryInfo> queries) {
-        if (isEmptyBatch(execInfo)) {
+        if (isEmptyBatch(execInfo) || isRefusedByTheDatabase(execInfo)) {
             return;
         }
+        // Statement.addBatch(sql) gives one query for each row of the batch: the batch is still sent only once
+        Map<String, List<QueryInfo>> queriesByStatement = new LinkedHashMap<>();
+        Map<String, QueryType> typeByStatement = new HashMap<>();
         for (QueryInfo query : queries) {
-            if (       isRequestTypeInsertOrUpdateOrDeleteType(query)
-                    && SqlRecorderRegistry.isSqlOfCurrentThreadAttributedToSeveralTests()
-                ) {
+            QueryType queryType = QueryTypeRetriever.INSTANCE.typeOf(query);
+            if (!isInsertOrUpdateOrDelete(queryType) || ignoredStatements.contain(query.getQuery())) {
+                continue;
+            }
+            if (SqlRecorderRegistry.isSqlOfCurrentThreadAttributedToSeveralTests()) {
                 crossTestContamination = true;
             }
-            if (isRequestTypeInsertOrUpdateOrDeleteType(query)) {
-                recordBatchSize(execInfo);
+            String statement = statementOf(query, queryType);
+            if (execInfo.getBatchSize() == 0) {
+                // Without the values, so that a loop gives one statement. Before the batch size: a 0 that another thread
+                // reads always comes with its statement
+                statementsNotBatched.add(NormalizedSql.of(query.getQuery()));
             }
+            differentBatchSizes.add(execInfo.getBatchSize());
+            if (!queriesByStatement.containsKey(statement)) {
+                queriesByStatement.put(statement, new ArrayList<QueryInfo>());
+            }
+            queriesByStatement.get(statement).add(query);
+            typeByStatement.put(statement, queryType);
+        }
+        for (String statement : queriesByStatement.keySet()) {
+            oneByOneCounter.add(statement, queriesByStatement.get(statement), typeByStatement.get(statement), execInfo);
         }
     }
 
-    // Atomic, as several threads can record: no batch size is recorded after
-    // an execution that is not batched.
-    private void recordBatchSize(ExecutionInfo execInfo) {
-        synchronized (differentBatchSizes) {
-            if (previousStatementsAreBatched) {
-                int batchSize = execInfo.getBatchSize();
-                differentBatchSizes.add(batchSize);
-                previousStatementsAreBatched = execInfo.isBatch();
-            }
-        }
+    // Hibernate writes the type of the entity in the INSERT: values (?, 'CardPayment', ?). An INSERT of another type cannot
+    // be in the same batch. Without a parameter, all the values are written in the SQL: they do not tell a loop apart.
+    private String statementOf(QueryInfo query, QueryType queryType) {
+        boolean insertWithParameters = queryType == QueryType.INSERT && hasParameters(query);
+        return insertWithParameters ? NormalizedSql.withValues(query.getQuery()) : NormalizedSql.of(query.getQuery());
+    }
+
+    private boolean hasParameters(QueryInfo query) {
+        return !query.getParametersList().isEmpty() && !query.getParametersList().get(0).isEmpty();
+    }
+
+    // For example, a test that saves the same ISBN twice, to check that the second one is refused
+    private boolean isRefusedByTheDatabase(ExecutionInfo execInfo) {
+        return execInfo.getThrowable() != null;
     }
 
     private boolean isEmptyBatch(ExecutionInfo execInfo) {
@@ -145,9 +189,7 @@ public class SqlStatementBatchRecorder implements SqlRecorder<SqlBatchSizes> {
         return array;
     }
 
-    private boolean isRequestTypeInsertOrUpdateOrDeleteType(QueryInfo query) {
-        QueryTypeRetriever typeRetriever = QueryTypeRetriever.INSTANCE;
-        QueryType queryType = typeRetriever.typeOf(query);
+    private boolean isInsertOrUpdateOrDelete(QueryType queryType) {
         return     queryType.equals(QueryType.INSERT)
                 || queryType.equals(QueryType.UPDATE)
                 || queryType.equals(QueryType.DELETE);

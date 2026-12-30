@@ -191,16 +191,7 @@ public class SqlAnnotationBuilder {
      * @return the built annotation
      */
     public static ExpectJdbcBatching expectJdbcBatching() {
-        return new ExpectJdbcBatching() {
-            @Override
-            public Class<? extends Annotation> annotationType() {
-                return ExpectJdbcBatching.class;
-            }
-            @Override
-            public int batchSize() {
-                return -1;
-            }
-        };
+        return expectJdbcBatching(-1, new String[0]);
     }
 
     /**
@@ -210,6 +201,31 @@ public class SqlAnnotationBuilder {
      * @return the built annotation
      */
     public static ExpectJdbcBatching expectJdbcBatching(final int batchSize) {
+        return expectJdbcBatching(batchSize, new String[0]);
+    }
+
+    /**
+     *Allows to build {@link org.quickperf.sql.annotation.ExpectJdbcBatching} annotation.
+     *
+     * @param ignoredTables the names of the tables to ignore, in addition to the ones of the Spring Batch metadata and of
+     *                      the next ids of Hibernate
+     * @return the built annotation
+     * @see ExpectJdbcBatching#ignoredTables()
+     */
+    public static ExpectJdbcBatching expectJdbcBatching(final String... ignoredTables) {
+        return expectJdbcBatching(-1, ignoredTables);
+    }
+
+    /**
+     *Allows to build {@link org.quickperf.sql.annotation.ExpectJdbcBatching} annotation.
+     *
+     * @param batchSize the expected batch size, zero meaning that JDBC batching is disabled
+     * @param ignoredTables the names of the tables to ignore, in addition to the ones of the Spring Batch metadata and of
+     *                      the next ids of Hibernate
+     * @return the built annotation
+     * @see ExpectJdbcBatching#ignoredTables()
+     */
+    public static ExpectJdbcBatching expectJdbcBatching(final int batchSize, final String... ignoredTables) {
         return new ExpectJdbcBatching() {
             @Override
             public Class<? extends Annotation> annotationType() {
@@ -218,6 +234,10 @@ public class SqlAnnotationBuilder {
             @Override
             public int batchSize() {
                 return batchSize;
+            }
+            @Override
+            public String[] ignoredTables() {
+                return ignoredTables.clone();
             }
         };
     }

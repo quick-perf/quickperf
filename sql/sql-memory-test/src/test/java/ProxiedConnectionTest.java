@@ -13,6 +13,7 @@ import org.quickperf.jvm.annotations.HeapSize;
 import org.quickperf.sql.annotation.ExpectNoConnectionLeak;
 import org.quickperf.sql.annotation.ExpectSelect;
 import org.quickperf.sql.annotation.ProfileConnection;
+import org.quickperf.sql.config.library.QuickPerfProxyDataSource;
 import org.quickperf.sql.connection.Level;
 import org.quickperf.writer.WriterFactory;
 
@@ -33,9 +34,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.experimental.results.PrintableResult.testResult;
 import static org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder.aDataSourceBuilder;
-import static org.quickperf.sql.config.QuickPerfSqlDataSourceBuilder.proxyConnection;
 
 public class ProxiedConnectionTest {
+
+    // Wraps no data source: it only proxies the connections of the pool, as the Quarkus extension does
+    private static final QuickPerfProxyDataSource PROXY_DATA_SOURCE =
+            (QuickPerfProxyDataSource) aDataSourceBuilder().buildProxy(null);
 
     // Shared by the test classes: a connection reports its events to the listeners of the test getting it.
     private static final PoolHandingOverProxiedConnections POOL = new PoolHandingOverProxiedConnections();
@@ -129,7 +133,7 @@ public class ProxiedConnectionTest {
         @ProfileConnection(level = Level.TRACE, writerFactory = ProxiedTwiceProfilingWriter.class)
         @Test
         public void execute_one_select() throws SQLException {
-            try (Connection connection = proxyConnection(POOL.getConnection());
+            try (Connection connection = PROXY_DATA_SOURCE.proxy(POOL.getConnection());
                  PreparedStatement statement = connection.prepareStatement("select 1")) {
                 statement.executeQuery();
             }
@@ -386,7 +390,7 @@ public class ProxiedConnectionTest {
 
         @Override
         public Connection getConnection() throws SQLException {
-            return proxyConnection(super.getConnection());
+            return PROXY_DATA_SOURCE.proxy(super.getConnection());
         }
 
     }

@@ -6,6 +6,7 @@ package org.quickperf.sql.select.analysis;
 
 import org.quickperf.SystemProperties;
 import org.quickperf.measure.PerfMeasure;
+import org.quickperf.sql.IgnoredTables;
 import org.quickperf.sql.framework.ClassPath;
 import org.quickperf.sql.framework.HibernateSuggestion;
 import org.quickperf.sql.framework.JdbcSuggestion;
@@ -115,8 +116,9 @@ public class SelectAnalysis implements PerfMeasure {
         IgnoredTables ignoredTables = new IgnoredTables(tables);
         SameSelectTypesWithDifferentParamValues greatest = SameSelectTypesWithDifferentParamValues.NONE;
         for (SameSelectTypesWithDifferentParamValues select : selectsWithDifferentParamValues) {
+            // A SELECT that also reads another table is not ignored: it can be an N+1 select on this other table
             if (select.getParamValuesNumber() > greatest.getParamValuesNumber()
-             && !ignoredTables.containAllTablesOf(select.getSelect())) {
+             && !ignoredTables.containAll(SelectedTables.of(select.getSelect()))) {
                 greatest = select;
             }
         }

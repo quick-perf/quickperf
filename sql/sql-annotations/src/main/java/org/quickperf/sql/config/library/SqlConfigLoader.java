@@ -38,6 +38,7 @@ public class SqlConfigLoader implements QuickPerfConfigLoader {
                 , SqlAnnotationsConfigs.DISABLE_LIKE_STARTING_WITH_WILDCARD
                 , SqlAnnotationsConfigs.ENABLE_LIKE_STARTING_WITH_WILDCARD
                 , SqlAnnotationsConfigs.SQL_STATEMENTS_BATCHED
+                , SqlAnnotationsConfigs.ALLOW_JDBC_BATCHING_DISABLED
                 , SqlAnnotationsConfigs.DISPLAY_SQL_OF_TEST_METHOD_BODY
                 , SqlAnnotationsConfigs.DISPLAY_ALL_SQL
                 , SqlAnnotationsConfigs.EXPECT_NO_N_PLUS_ONE_SELECTS

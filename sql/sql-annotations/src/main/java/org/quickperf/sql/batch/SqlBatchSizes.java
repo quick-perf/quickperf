@@ -11,9 +11,11 @@ import org.quickperf.sql.SqlExecutions;
 import org.quickperf.unit.CountUnit;
 
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.List;
 
 /*
-* Different batch sizes of batch executions.
+* Different batch sizes of batch executions, the statements that are not batched, and the ones sent one by one too many times.
 */
 class SqlBatchSizes implements PerfMeasure<int[], CountUnit>, SelfVerifiablePerfRecord, Serializable {
 
@@ -21,17 +23,35 @@ class SqlBatchSizes implements PerfMeasure<int[], CountUnit>, SelfVerifiablePerf
 
     private final int[] measuredBatchSizes;
 
+    private final List<String> statementsNotBatched;
+
+    private final List<StatementCount> statementsSentTooManyTimes;
+
     /** True when the batch executions were recorded while SQL of a worker
      * thread could not be attributed to a single test. */
     private volatile boolean crossTestContamination;
 
     SqlBatchSizes(int[] measuredBatchSizes) {
+        this(measuredBatchSizes, Collections.<String>emptyList(), Collections.<StatementCount>emptyList());
+    }
+
+    SqlBatchSizes(int[] measuredBatchSizes, List<String> statementsNotBatched, List<StatementCount> statementsSentTooManyTimes) {
         this.measuredBatchSizes = measuredBatchSizes;
+        this.statementsNotBatched = statementsNotBatched;
+        this.statementsSentTooManyTimes = statementsSentTooManyTimes;
     }
 
     @Override
     public int[] getValue() {
         return measuredBatchSizes;
+    }
+
+    List<String> getStatementsNotBatched() {
+        return statementsNotBatched;
+    }
+
+    List<StatementCount> getStatementsSentTooManyTimes() {
+        return statementsSentTooManyTimes;
     }
 
     @Override

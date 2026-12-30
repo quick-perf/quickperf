@@ -43,8 +43,8 @@ public class SqlStatementBatchRecorderConcurrencyTest {
 
         // GIVEN
         final SqlStatementBatchRecorder recorder = new SqlStatementBatchRecorder();
-        final QueryInfo insertQuery = mock(QueryInfo.class);
-        when(insertQuery.getQuery()).thenReturn("INSERT INTO Book(title) VALUES (?)");
+        // Not a mock: Mockito records each call, which makes this test slow
+        final QueryInfo insertQuery = new QueryInfo("INSERT INTO Book(title) VALUES (?)");
         final List<QueryInfo> queries = Collections.singletonList(insertQuery);
 
         // WHEN
@@ -74,8 +74,8 @@ public class SqlStatementBatchRecorderConcurrencyTest {
 
         // GIVEN
         final SqlStatementBatchRecorder recorder = new SqlStatementBatchRecorder();
-        final QueryInfo insertQuery = mock(QueryInfo.class);
-        when(insertQuery.getQuery()).thenReturn("INSERT INTO Book(title) VALUES (?)");
+        // Not a mock: Mockito records each call, which makes this test slow
+        final QueryInfo insertQuery = new QueryInfo("INSERT INTO Book(title) VALUES (?)");
         final List<QueryInfo> queries = Collections.singletonList(insertQuery);
         final int[] expectedSizes = {1, 2, 3, 4, 5, 6, 7, 8};
 
