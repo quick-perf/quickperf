@@ -5,9 +5,20 @@
 package org.quickperf.junit4;
 
 import org.junit.Test;
+import org.junit.experimental.ParallelComputer;
 import org.junit.experimental.results.PrintableResult;
+import org.junit.runner.JUnitCore;
+import org.junit.runner.Result;
 import org.junit.runner.RunWith;
+import org.junit.runner.notification.Failure;
+import org.junit.runners.model.FrameworkMethod;
+import org.junit.runners.model.InitializationError;
+import org.junit.runners.model.Statement;
+import org.quickperf.annotation.ExpectMaxExecutionTime;
 import org.quickperf.jvm.annotations.ExpectNoHeapAllocation;
+
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.experimental.results.PrintableResult.testResult;
@@ -75,6 +86,75 @@ public class QuickPerfJUnitRunnerTest {
         // Does not contain org.quickperf stack trace:
         assertThat(functionalIssueReportPart).doesNotContain("org.quickperf");
 
+    }
+
+    // JUnit calls methodInvoker, withBefores and withAfters for each test method. When it executes the two test methods
+    // in parallel, this runner makes each of them wait for the methodInvoker call of the other one before going on.
+    public static class RunnerPreparingTwoTestsAtTheSameTime extends QuickPerfJUnitRunner {
+
+        private final CyclicBarrier methodInvokerCalls = new CyclicBarrier(2);
+
+        public RunnerPreparingTwoTestsAtTheSameTime(Class<?> testClass) throws InitializationError {
+            super(testClass);
+        }
+
+        @Override
+        public Statement methodInvoker(FrameworkMethod frameworkMethod, Object test) {
+            Statement methodInvoker = super.methodInvoker(frameworkMethod, test);
+            try {
+                methodInvokerCalls.await(30, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            return methodInvoker;
+        }
+
+    }
+
+    @RunWith(RunnerPreparingTwoTestsAtTheSameTime.class)
+    public static class ClassWithTwoTestsHavingDifferentPerfIssues {
+
+        @ExpectMaxExecutionTime(milliSeconds = 10)
+        @Test public void
+        test_expected_to_last_less_than_10_ms() throws InterruptedException {
+            Thread.sleep(100);
+        }
+
+        @ExpectMaxExecutionTime(milliSeconds = 20)
+        @Test public void
+        test_expected_to_last_less_than_20_ms() throws InterruptedException {
+            Thread.sleep(100);
+        }
+
+    }
+
+    @Test public void
+    tests_executed_in_parallel_should_be_evaluated_with_their_own_annotations() {
+
+        // GIVEN
+        Class<?> testClass = ClassWithTwoTestsHavingDifferentPerfIssues.class;
+
+        // WHEN
+        Result result = JUnitCore.runClasses(new ParallelComputer(false, true), testClass);
+
+        // THEN
+        assertThat(result.getFailureCount()).isEqualTo(2);
+
+        assertThat(failureMessageOf("test_expected_to_last_less_than_10_ms", result))
+                .contains("expected to be less than <10 ms>");
+
+        assertThat(failureMessageOf("test_expected_to_last_less_than_20_ms", result))
+                .contains("expected to be less than <20 ms>");
+
+    }
+
+    private static String failureMessageOf(String testMethodName, Result result) {
+        for (Failure failure : result.getFailures()) {
+            if (testMethodName.equals(failure.getDescription().getMethodName())) {
+                return failure.getMessage();
+            }
+        }
+        throw new AssertionError(testMethodName + " did not fail");
     }
 
 }
